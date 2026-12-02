@@ -157,7 +157,7 @@ export function ChatPreview() {
   return (
     <div className="flex min-h-[calc(100dvh-11.5rem)] flex-col justify-between gap-4">
       {/* Partner Chat Header */}
-      <header className="paper-card flex items-center justify-between gap-3 rounded-[22px] px-4 py-3">
+      <header className="flex items-center justify-between gap-3 border-b border-paper-border/80 pb-3">
         <div className="flex items-center gap-3">
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-paper-border">
             <Image
@@ -229,7 +229,7 @@ export function ChatPreview() {
                   className={`max-w-[80%] overflow-hidden rounded-[20px] px-3.5 py-2.5 text-sm leading-relaxed ${
                     isMe
                       ? "rounded-br-md bg-accent text-white"
-                      : "rounded-bl-md border border-paper-border bg-white text-ink-primary"
+                      : "rounded-bl-md border border-paper-border bg-paper-surface text-ink-primary"
                   }`}
                 >
                   {msg.type === "photo" && msg.photoUrl && (
@@ -259,7 +259,7 @@ export function ChatPreview() {
       <form
         noValidate
         onSubmit={handleSendText}
-        className="flex items-center gap-2 rounded-full border border-paper-border-strong bg-white p-1.5 shadow-xs"
+        className="flex items-center gap-2 rounded-full border border-paper-border bg-paper-surface p-1.5"
       >
         <input
           ref={photoInputRef}
@@ -283,7 +283,7 @@ export function ChatPreview() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t("chat.placeholder")}
-          className="min-w-0 flex-1 bg-transparent px-1 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-1 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
         />
 
         <button

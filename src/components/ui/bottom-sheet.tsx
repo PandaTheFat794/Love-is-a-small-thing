@@ -43,13 +43,13 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sheet-panel-enter pb-safe relative w-full max-w-md rounded-t-[28px] border-t border-paper-border bg-paper-surface px-5 pt-3 shadow-[0_-16px_40px_-20px_rgba(28,25,23,0.28)]"
+        className="sheet-panel-enter pb-safe relative flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-[28px] border-t border-paper-border bg-paper-surface px-5 pt-3 shadow-[0_-16px_40px_-20px_rgba(28,25,23,0.28)]"
       >
         <div
           aria-hidden="true"
-          className="mx-auto mb-3 h-1 w-10 rounded-full bg-paper-border-strong"
+          className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-paper-border-strong"
         />
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
           <h2 className="font-serif text-[18px] font-semibold text-ink-primary">
             {title}
           </h2>
@@ -62,7 +62,7 @@ export function BottomSheet({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="pb-3">{children}</div>
+        <div className="overflow-y-auto overscroll-contain pb-3">{children}</div>
       </div>
     </div>,
     document.body
