@@ -1,0 +1,68 @@
+# DONE.md
+
+## 2026-12-02 — Gate 1–2 & Slice 0: Khởi tạo khung dự án, PWA, i18n, Warm Paper UI, SQL RLS Schema & Test Suite
+- Chốt đặc tả sản phẩm v1 (`SPEC.md`, bao gồm luật gộp dữ liệu `solo → active`), lộ trình 7 vertical slices (`TODO.md`), khởi tạo Next.js 15 + TypeScript + Tailwind v4 + PWA manifest + i18n `vi` + giao diện Mobile-first 4 tab (*Warm Paper / Editorial Scrapbook*) + Supabase SSR clients/middleware + migration SQL 13 bảng với RLS & RPC `join_couple_with_merge` + Vitest & Playwright (`390×844`).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 5.79s)
+  - `npm run lint` → PASS (`eslint .`, 7.54s)
+  - `npm test` → PASS (`Test Files 2 passed (2)`, `Tests 3 passed (3)`, 4.90s)
+  - `npm run build` → PASS (`Compiled successfully in 8.3s`, 9/9 static pages, First Load JS `103–106 kB`, Middleware `95.3 kB`)
+  - `npm run test:e2e` → PASS (`2 passed (13.1s)` trên `mobile-chrome` viewport `390×844`)
+
+## 2026-12-02 — Chốt bảng màu Hồng dâu (`rosewater`), chuyển bộ chọn màu vào Cài đặt & thêm Chiều cao / Cân nặng
+- Nâng cấp toàn bộ 5 màn hình theo phong cách *Warm Paper / Editorial Scrapbook* với bảng màu mặc định **Hồng dâu (`rosewater`)**, thiệp Hero `.hero-postcard` nền màu đậm, thu gọn giãn cách từ trên tiêu đề `Lora` (`"318 ngày bên nhau"`).
+- Chuyển bộ chọn 4 chủ đề màu sắc (`Hồng dâu`, `Hoàng hôn`, `Oải hương`, `Rượu vang`) vào card **Chủ đề màu sắc** trong `/settings` (giữ `ThemeSync` tự đồng bộ qua `localStorage`), đồng thời thêm trường **Chiều cao** & **Cân nặng** vào phần *Số đo & Size đồ cá nhân* trong `/handbook` và đồng bộ vào `SPEC.md`, `SUMMARY.md`.
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 4.32s)
+  - `npm run lint` → PASS (`eslint .`, 5.71s)
+  - `npm test` → PASS (`Test Files 2 passed (2)`, `Tests 3 passed (3)`, 3.66s)
+  - `npm run test:e2e` → PASS (`2 passed (4.1s)` trên `mobile-chrome` `390×844`, kiểm tra Chiều cao/Cân nặng ở `/handbook` và đổi 4 bảng màu ở `/settings`)
+
+## 2026-12-02 — Dự báo thời tiết ngày hẹn (Open-Meteo) & Gợi ý địa điểm, lịch trình hẹn hò
+- Tạo module phân loại & gọi Open-Meteo thật `src/lib/date-planner/weather.ts` + endpoint `GET /api/weather` (`src/app/api/weather/route.ts`), hỗ trợ 5 thành phố lớn (`Hà Nội`, `TP.HCM`, `Đà Nẵng`, `Đà Lạt`, `Hải Phòng`) + Geocoding và xử lý an toàn khi ngoài khung 16 ngày.
+- Tạo engine gợi ý địa điểm + lịch trình theo giờ `src/lib/date-planner/suggestions.ts` tự lọc tránh dị ứng và lồng ghép sở thích/nước uống tủ từ Sổ tay, chuyển sang lịch trình trong nhà khi dự báo thời tiết xấu.
+- Nâng cấp `/dates` (thêm tab `Gợi ý`, bộ lọc thành phố/ngày/buổi/tâm trạng, thẻ dự báo thời tiết + nút thử thời tiết xấu/đẹp, lịch trình theo giờ kèm link Google Maps, nút *"Áp dụng vào Lịch hẹn"* 1 chạm), cập nhật `/` và đồng bộ `SPEC.md`, `TODO.md`, `SUMMARY.md`, `supabase/migrations/202612020001_initial_schema.sql`.
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 5.26s)
+  - `npm run lint` → PASS (`eslint .`, 6.19s)
+  - `npm test` → PASS (`Test Files 3 passed (3)`, `Tests 9 passed (9)`, 3.87s — gồm `tests/unit/date-planner.test.ts`)
+  - `npm run test:e2e` → PASS (`2 passed (4.3s)` trên `mobile-chrome` `390×844`, kiểm tra tab `Gợi ý`, chuyển *"Trời mưa xấu"*, và bấm *"Áp dụng vào Lịch hẹn"*)
+
+## 2026-12-02 — Đại tu giao diện Photo-First Intimate Journal (loại bỏ AI slop & thay bằng ảnh film thật)
+- Cắt bỏ mô tả thừa, viền thẻ lồng nhau và "mưa" pill-badge trên toàn bộ 5 màn hình; chuyển sang nền trắng/kem độ tương phản cao (`#FAF8F7` / `#FFFFFF` / `#161113`) với điểm nhấn đỏ dâu `#E11D48` (`globals.css`, `mobile-shell.tsx`).
+- Tạo 3 ảnh phong cách máy ảnh film 35mm thật qua `image-generator` lưu tại `public/images/demo/` (`hero-sunset.jpg`, `coffee-date.jpg`, `rainy-evening.jpg`).
+- Dựng lại màn hình `/` (full-bleed photo hero `318 ngày bên nhau` + 2 dòng tóm tắt phẳng), `/handbook` (ledger đường kẻ mảnh không lồng thẻ), `/memories` (timeline ảnh film tràn khung), `/dates` (tab gạch chân + timeline dọc gọn gàng), `/settings` (danh sách phẳng kiểu iOS).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 4.33s)
+  - `npm run lint` → PASS (`eslint .`, 5.66s)
+  - `npm test` → PASS (`Test Files 3 passed (3)`, `Tests 9 passed (9)`, 3.49s)
+  - `npm run test:e2e` → PASS (`2 passed (4.9s)` trên `mobile-chrome` `390×844`)
+
+## 2026-12-02 — Đổi ảnh bìa/avatar cá nhân, Kỷ niệm lướt kiểu Locket, Google Maps địa điểm đã đi & + Lên lịch
+- **Trang chủ (`/`)**: Thêm `TodayHero` (`src/components/today/today-hero.tsx`) cho phép bấm **Đổi ảnh** (nén ảnh phía client qua `src/lib/media/image-resize.ts` và lưu `localStorage`, kèm nút khôi phục mặc định).
+- **Sổ tay (`/handbook`)**: Tạo 2 ảnh chân dung film 35mm thật (`public/images/demo/avatar-partner.jpg`, `avatar-mine.jpg`) thay cho vòng tròn chữ cái và gắn nút **Đổi ảnh đại diện** cho từng người.
+- **Kỷ niệm (`/memories`)**: Làm mới thành 3 tab **Lướt (kiểu Locket)** (chạm/vuốt hoặc nút trước/sau, thả 5 cảm xúc `❤️🥰🔥🥺😂`, bình luận trực tiếp), **Thư viện**, và **Bản đồ** (nhúng `<iframe>` Google Maps cho các quán ăn, quán cà phê, chỗ chơi hai người từng đi + bộ lọc + form **Lưu chỗ**).
+- **Hẹn hò (`/dates`)**: Thêm nút **+ Lên lịch** trên header, form tạo lịch hẹn mới, và liên kết **"Lên lịch →"** từ tab *Muốn làm*.
+- **Impact Sync**: Cập nhật `SPEC.md`, `TODO.md`, `SUMMARY.md`, `src/messages/vi.json`, và `supabase/migrations/202612020001_initial_schema.sql` (`couples.cover_key` + bảng `visited_places` kèm RLS & merge `solo → active`).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 6.40s)
+  - `npm run lint` → PASS (`eslint .`, 12.09s)
+  - `npm test` → PASS (`Test Files 3 passed (3)`, `Tests 9 passed (9)`, 7.44s)
+  - `npm run test:e2e` → PASS (`2 passed (4.8s)` trên `mobile-chrome` `390×844`)
+
+## 2026-12-02 — Nền hồng ấm hơn, hiệu ứng chuyển trang, nút "Đang nhớ bạn", Nhắn tin (`/chat`) & Bản đồ ghim ảnh (Leaflet)
+- **Nền & hiệu ứng chuyển trang**: Làm ấm/sâu hơn bảng màu hồng (`--paper-bg: #FDECEF`, `--desk-bg: #EBC4CE` + glow `#FFE0E7`) và thêm hiệu ứng `.page-enter` khi chuyển tab + `.animate-float-heart` khi thả tim (`globals.css`, `mobile-shell.tsx`).
+- **Nút "Đang nhớ bạn" & Nhắn tin (`/chat`)**: Thêm `MissYouButton` trên `/` đồng bộ trực tiếp vào hộp thoại `/chat` (`src/lib/chat/preview-store.ts`, `src/components/chat/chat-preview.tsx`, `src/app/chat/page.tsx`) qua thanh 5 tab (`Hôm nay / Nhắn tin / Kỷ niệm / Hẹn hò / Sổ tay`).
+- **Bản đồ ghim ảnh địa điểm đã đi (`/memories` → `Bản đồ`)**: Cài `leaflet` + `@types/leaflet`, tạo `VisitedPlacesMap` (`src/components/memories/visited-places-map.tsx`) hiển thị ảnh chụp trực tiếp thành photo-pin trên bản đồ OpenStreetMap (0 API key), bấm vào ghim mở hộp xem ảnh & chỉ đường Google Maps, và hỗ trợ chọn ảnh khi bấm *Lưu chỗ*.
+- **Impact Sync**: Cập nhật `SPEC.md`, `TODO.md`, `SUMMARY.md`, `src/messages/vi.json`, `supabase/migrations/202612020001_initial_schema.sql` (`visited_places.photo_key`, bảng `couple_messages` + RLS + merge `solo → active`).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`, 5.3s)
+  - `npm run lint` → PASS (`eslint .`, 6.2s)
+  - `npm test` → PASS (`Test Files 3 passed (3)`, `Tests 9 passed (9)`, 3.7s)
+  - `npm run test:e2e` → PASS (`2 passed (5.7s)` trên `mobile-chrome` `390×844`, kiểm tra đủ nút *Gửi nhớ bạn*, `/chat`, Locket, Leaflet Photo-Pin Map + mở ảnh tại pin, `+ Lên lịch`, Handbook và 4 bảng màu)

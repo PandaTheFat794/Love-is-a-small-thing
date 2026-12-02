@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="rosewater"] {
+  --desk-bg: #ebc4ce;
+  --paper-bg: #fdecef;
+  --paper-glow: #ffe0e7;
+  --paper-surface: #ffffff;
+  --paper-soft: #fadde4;
+  --paper-border: #f3c8d4;
+  --paper-border-strong: #e5a8b9;
+
+  --ink-primary: #231018;
+  --ink-secondary: #633d4b;
+  --ink-muted: #8a6070;
+
+  --accent-terracotta: #e11d48;
+  --accent-terracotta-hover: #be123c;
+  --accent-terracotta-soft: #ffe1e8;
+  --accent-terracotta-ink: #9f1239;
+
+  --accent-sage: #15803d;
+  --accent-sage-soft: #ecfdf3;
+
+  --accent-ochre: #b45309;
+  --accent-ochre-soft: #fef6e7;
+
+  --alert-allergy: #b91c1c;
+  --alert-allergy-soft: #fee2e2;
+
+  --selection-bg: #ffd6e0;
+}
+
+[data-theme="sunset"] {
+  --desk-bg: #f1cab5;
+  --paper-bg: #fdeee5;
+  --paper-glow: #ffe0cc;
+  --paper-surface: #ffffff;
+  --paper-soft: #fbe0d0;
+  --paper-border: #f3cbb5;
+  --paper-border-strong: #e3ab8d;
+
+  --ink-primary: #24130d;
+  --ink-secondary: #644033;
+  --ink-muted: #8c6354;
+
+  --accent-terracotta: #ea580c;
+  --accent-terracotta-hover: #c2410c;
+  --accent-terracotta-soft: #ffe6d5;
+  --accent-terracotta-ink: #9a3412;
+
+  --accent-sage: #0f766e;
+  --accent-sage-soft: #e6fbf8;
+
+  --accent-ochre: #b45309;
+  --accent-ochre-soft: #fef6e7;
+
+  --alert-allergy: #b91c1c;
+  --alert-allergy-soft: #fee2e2;
+
+  --selection-bg: #fed7aa;
+}
+
+[data-theme="twilight"] {
+  --desk-bg: #d9cbf0;
+  --paper-bg: #f3ecfd;
+  --paper-glow: #e8dcff;
+  --paper-surface: #ffffff;
+  --paper-soft: #e9ddfa;
+  --paper-border: #dac8f5;
+  --paper-border-strong: #c0a3ec;
+
+  --ink-primary: #1a102b;
+  --ink-secondary: #534073;
+  --ink-muted: #7c679c;
+
+  --accent-terracotta: #7c3aed;
+  --accent-terracotta-hover: #6d28d9;
+  --accent-terracotta-soft: #ede5ff;
+  --accent-terracotta-ink: #5b21b6;
+
+  --accent-sage: #0f766e;
+  --accent-sage-soft: #e6fbf8;
+
+  --accent-ochre: #b45309;
+  --accent-ochre-soft: #fef6e7;
+
+  --alert-allergy: #be123c;
+  --alert-allergy-soft: #ffe4e6;
+
+  --selection-bg: #ddd6fe;
+}
+
+[data-theme="burgundy"] {
+  --desk-bg: #dfc6be;
+  --paper-bg: #f8ece8;
+  --paper-glow: #f2ddd6;
+  --paper-surface: #ffffff;
+  --paper-soft: #f1dcd5;
+  --paper-border: #e5c6bc;
+  --paper-border-strong: #cfa496;
+
+  --ink-primary: #220e15;
+  --ink-secondary: #603c48;
+  --ink-muted: #86606d;
+
+  --accent-terracotta: #9f1239;
+  --accent-terracotta-hover: #881337;
+  --accent-terracotta-soft: #fbe0e7;
+  --accent-terracotta-ink: #881337;
+
+  --accent-sage: #15803d;
+  --accent-sage-soft: #ecfdf3;
+
+  --accent-ochre: #a16207;
+  --accent-ochre-soft: #fef9e7;
+
+  --alert-allergy: #991b1b;
+  --alert-allergy-soft: #fee2e2;
+
+  --selection-bg: #fbcfe8;
+}
+
+@theme inline {
+  --color-desk-bg: var(--desk-bg);
+  --color-paper-bg: var(--paper-bg);
+  --color-paper-surface: var(--paper-surface);
+  --color-paper-soft: var(--paper-soft);
+  --color-paper-border: var(--paper-border);
+  --color-paper-border-strong: var(--paper-border-strong);
+
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-accent: var(--accent-terracotta);
+  --color-accent-hover: var(--accent-terracotta-hover);
+  --color-accent-soft: var(--accent-terracotta-soft);
+  --color-accent-ink: var(--accent-terracotta-ink);
+
+  --color-sage: var(--accent-sage);
+  --color-sage-soft: var(--accent-sage-soft);
+
+  --color-ochre: var(--accent-ochre);
+  --color-ochre-soft: var(--accent-ochre-soft);
+
+  --color-allergy: var(--alert-allergy);
+  --color-allergy-soft: var(--alert-allergy-soft);
+
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+}
+
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--ink-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 2px;
+}
+
+html,
+body {
+  background-color: var(--desk-bg);
+  color: var(--ink-primary);
+  text-underline-offset: 4px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.desk-surface {
+  background-color: var(--desk-bg);
+}
+
+.paper-sheet {
+  background-color: var(--paper-bg);
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    var(--paper-glow) 0%,
+    var(--paper-bg) 52%,
+    var(--paper-bg) 100%
+  );
+}
+
+.paper-card {
+  background-color: var(--paper-surface);
+  border: 1px solid var(--paper-border);
+  box-shadow: 0 10px 26px -18px rgba(159, 18, 57, 0.22);
+}
+
+.photo-scrim {
+  background-image: linear-gradient(
+    to top,
+    rgba(16, 10, 12, 0.84) 0%,
+    rgba(16, 10, 12, 0.32) 48%,
+    rgba(16, 10, 12, 0.08) 100%
+  );
+}
+
+/* Smooth page enter transition */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Floating heart animation for "Đang nhớ bạn" */
+@keyframes floatHeart {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.75);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px) scale(1.18);
+  }
+}
+
+.animate-float-heart {
+  animation: floatHeart 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .animate-float-heart {
+    animation: none;
+  }
+}
+
+/* Custom Leaflet photo-pin marker */
+.photo-map-pin-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+.photo-map-pin {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 3px solid #ffffff;
+  background-color: #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(22, 17, 19, 0.45);
+  overflow: hidden;
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.photo-map-pin.is-active {
+  border-color: var(--accent-terracotta);
+  transform: scale(1.14);
+  z-index: 10;
+}
+
+.photo-map-pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.font-serif {
+  word-spacing: -0.04em;
+}
+
+.serif-tight {
+  word-spacing: -0.08em;
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 61, 75, 0.25);
+  border-radius: 9999px;
+}

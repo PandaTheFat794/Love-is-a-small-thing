@@ -1,0 +1,69 @@
+# TODO.md — Lộ trình triển khai v1 (Vertical Slices)
+
+> Thứ tự triển khai theo từng vertical slice (`DB → API → UI → Test`). Mỗi slice hoàn thành phải chạy được end-to-end và build xanh.
+
+## Chờ chốt trước khi code (Gate 1–2)
+- [x] User duyệt `SPEC.md` và `TODO.md` (đã bổ sung luật gộp dữ liệu `solo -> active`)
+- [ ] Chốt tài khoản dịch vụ staging/prod (Supabase, Cloudflare R2, Resend, Vercel) — giai đoạn dev hỗ trợ `.env.local` + mock fallback cho R2/Resend khi chưa gắn key
+
+---
+
+## P0 — Slice 0: Khởi tạo khung dự án & Hạ tầng (DONE)
+- [x] Khởi tạo Next.js (App Router, TypeScript, Tailwind CSS) + cấu hình PWA (`manifest.ts`, icon, viewport mobile-first)
+- [x] Thiết lập Design Tokens phong cách *Warm Paper / Editorial Scrapbook* (màu sắc, font tiếng Việt chuẩn dấu `Be Vietnam Pro` + `Lora`, layout bottom navigation 4 tab: Hôm nay / Sổ tay / Kỷ niệm / Hẹn hò + Cài đặt)
+- [x] Cấu trúc i18n tối giản (`src/messages/vi.json` + helper `t()`)
+- [x] Thiết lập Supabase client (server/browser/middleware pass-through an toàn khi chưa có env) + migration SQL ban đầu cho 13 bảng, RLS đầy đủ & RPC `join_couple_with_merge`
+- [x] Thiết lập bộ test: Vitest (unit/integration) + Playwright (mobile E2E `390×844`) và xác minh pass thực tế
+
+## P0 — Slice 1: Auth, Không gian 1 người, Ghép đôi & Khóa PIN
+- [ ] Migration DB + RLS: `users_profile`, `couples`, `couple_members`
+- [ ] UI & Flow đăng nhập/đăng ký (Google OAuth + Email/Password)
+- [ ] Tự tạo `couple` trạng thái `solo` sau onboarding (nhập tên, biệt danh, ngày bắt đầu yêu tùy chọn)
+- [ ] Luồng mời & ghép đôi qua link `/invite/[code]` và nhập mã 6 ký tự (`POST /api/couples/join` + rate-limit)
+- [ ] Tính năng Khóa nhanh mã PIN 4 số phía thiết bị (bật/tắt trong Cài đặt, màn hình mở khóa, quên PIN → đăng nhập lại)
+- [ ] Test unit/integration cho join code (hợp lệ, hết hạn, đã đủ 2 người, tự nhập mã mình)
+
+## P0 — Slice 2: Trụ cột 1 — Sổ tay về nhau (2 lớp)
+- [ ] Migration DB + RLS: `personal_handbooks`, `partner_notes` (kiểm tra chặt `is_secret = true`)
+- [ ] UI Tab Sổ tay: chuyển nhanh giữa *"Về người ấy"* và *"Hồ sơ của tôi"*
+- [ ] UI & CRUD Hồ sơ tự điền: Ảnh đại diện cá nhân (`avatar_key`), Dị ứng (banner cảnh báo nổi bật), Món ăn yêu thích, Nước uống tủ + gu uống, Điều không thích, Sở thích, Địa chỉ (kèm nút Copy 1 chạm + toast), Số đo & Size đồ, mục tùy biến
+- [ ] UI & CRUD *"Ghi chú nhỏ về người ấy"* với phân loại + công tắc Bí mật/Chia sẻ
+- [ ] Test xác minh RLS: đối phương không thể đọc `partner_notes` có `is_secret = true`
+
+## P0 — Slice 3: Trụ cột 2 — Timeline Kỷ niệm (Nhật ký + Ảnh R2 Private)
+- [ ] Migration DB + RLS: `memories`, `memory_photos`, `memory_reactions`, `memory_comments`
+- [ ] Tích hợp Cloudflare R2: `POST /api/uploads/presign` (validate MIME/size/max 6 ảnh) + Signed GET URL ngắn hạn kiểm tra quyền đọc `memory`
+- [ ] Utility nén ảnh client-side sang WebP (max 1600px, chất lượng mục tiêu ~200–350KB) + thanh tiến trình upload
+- [ ] UI Tab Kỷ niệm: Chế độ **Lướt kiểu Locket** (thả react cảm xúc & bình luận trực tiếp), **Thư viện ảnh (Photo Grid)** và **Bản đồ ghim ảnh địa điểm đã đi** (Leaflet interactive photo pins + bấm vào xem ảnh & chỉ đường Google Maps)
+- [ ] Test xác minh RLS + quyền truy cập ảnh R2 của bài `is_private = true`
+
+## P0 — Slice 4: Trụ cột 3 — Lịch hẹn hò, Bucket List, Đếm ngày & Nhắc lịch
+- [ ] Migration DB + RLS: `date_plans`, `bucket_list_items`, `milestones`, `email_notification_logs`
+- [ ] UI Tab Hôm nay (Dashboard): Đếm ngày bên nhau + đổi ảnh bìa cá nhân (`cover_key`), nút nhấn nhanh **"Đang nhớ bạn"**, thẻ mốc kỷ niệm sắp tới, buổi hẹn kế tiếp, ghi chú nhỏ gần đây
+- [ ] Module **Nhắn tin cặp đôi (`/chat`)**: Migration `couple_messages` + RLS, gửi tin chữ/ảnh/thẻ *"Đang nhớ bạn"* đồng bộ từ Trang chủ
+- [ ] UI & CRUD Lịch hẹn hò: nút **"+ Lên lịch"** + tạo/sửa buổi hẹn (ngày giờ, thành phố, link Google Maps, lịch trình theo giờ, checklist chuẩn bị, trạng thái) + nút 1 chạm **"Lưu thành Kỷ niệm"**
+- [x] Engine gợi ý địa điểm + lịch trình hẹn hò theo thời tiết & Sổ tay (tránh dị ứng, hợp gu ăn uống/sở thích) + API dự báo thời tiết ngày hẹn (`GET /api/weather` qua Open-Meteo, phân loại đẹp/thất thường/xấu)
+- [ ] Gắn dữ liệu thật Supabase vào màn hình Lịch hẹn & Gợi ý địa điểm (lưu `itinerary`, `weather_snapshot`)
+- [ ] UI & CRUD Danh sách "Muốn cùng nhau làm" (Date Bucket List) + nút 1 chạm **"Lên lịch hẹn"**
+- [ ] Xuất lịch `.ics` (`GET /api/dates/[id]/ics`) + nút thêm nhanh Google Calendar
+- [ ] Tích hợp Resend + `GET /api/cron/daily` gửi email nhắc (trước buổi hẹn 24h; trước sinh nhật/mốc lớn 3 ngày & đúng ngày) chống trùng lặp
+- [ ] Test unit cho bộ tính mốc ngày yêu, sinh file `.ics`, và logic idempotency của cron email
+
+## P1 — Slice 5: Hủy ghép đôi 7 ngày, Xuất dữ liệu & Xóa tài khoản
+- [ ] Luồng yêu cầu hủy ghép đôi (ẩn trong Cài đặt, nhập câu xác nhận) + gửi email cảnh báo cả 2 bên
+- [ ] Banner đếm ngược 7 ngày "suy nghĩ lại" + nút hủy yêu cầu cho cả 2 thành viên
+- [ ] Xử lý cron chuyển `archived` (chỉ đọc 30 ngày) + `GET /api/couples/export` xuất JSON dữ liệu
+- [ ] Luồng Xóa tài khoản (`POST /api/account/delete`) dọn sạch phiên, bản ghi cá nhân & đối tượng R2
+
+## P1 — Slice 6: Kiểm thử toàn diện, Bảo mật & Deploy Production
+- [ ] Chạy checklist `security-review` (RLS cross-couple, private notes/memories, R2 presigned URL, rate-limit, XSS/CSRF)
+- [ ] Chạy Playwright E2E full luồng trên mobile viewport (`390×844`) + click-path audit
+- [ ] Tinh chỉnh UI/UX (trạng thái trống ấm áp, loading skeleton, error states, Lighthouse mobile)
+- [ ] Deploy Staging/Production lên Vercel + cấu hình Cron, Supabase OAuth redirect, R2 CORS, Resend domain
+
+---
+
+## Backlog sau v1 (chưa triển khai ở v1)
+- [ ] **v1.1**: Module Quản lý chi tiêu cặp đôi (ghi chi tiêu, quỹ chung / chia tỉ lệ 50-50, thống kê tháng)
+- [ ] **v1.2**: Tối ưu chuyển đổi & giữ chân (nhắc viết kỷ niệm nhẹ nhàng, chia sẻ thẻ đếm ngày dạng ảnh)
+- [ ] **v2.0**: Gói Pro theo cặp đôi (VietQR / PayOS / SePay — dung lượng ảnh lớn, xuất sách kỷ niệm PDF, bộ theme giấy cao cấp) & gói tiếng Anh

@@ -1,0 +1,142 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Mobile shell navigation & interactive couple flows (390x844)", () => {
+  test("verifies Miss You pulse, Chat, Locket, Photo-Pin Map, Handbook avatars, and + Lên lịch", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.locator("header").getByText("Love is a small thing")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "318 ngày bên nhau" })
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Đổi ảnh bìa" })).toBeVisible();
+
+    // 1. Quick "Gửi nhớ bạn" pulse on Home
+    await page.getByRole("button", { name: "Gửi tín hiệu đang nhớ bạn" }).click();
+    await expect(
+      page.getByText("Đã gửi nỗi nhớ tới Minh Anh!")
+    ).toBeVisible();
+
+    const bottomNav = page.getByRole("navigation", {
+      name: "Điều hướng chính",
+    });
+
+    // 2. Chat tab: sees synced pulse + sends text message
+    await bottomNav.getByRole("link", { name: "Nhắn tin" }).click();
+    await expect(page).toHaveURL(/\/chat$/);
+    await expect(
+      page.getByText(/Bạn vừa gửi tín hiệu · Đang nhớ bạn/).first()
+    ).toBeVisible();
+    await page
+      .getByPlaceholder("Nhắn gì đó cho Minh Anh...")
+      .fill("Tối nay đi ăn nhé!");
+    await page.getByRole("button", { name: "Gửi tin nhắn" }).click();
+    await expect(page.getByText("Tối nay đi ăn nhé!")).toBeVisible();
+
+    // 3. Memories: Locket swipe/react/comment + Thư viện + Leaflet Photo-Pin Map
+    await bottomNav.getByRole("link", { name: "Kỷ niệm" }).click();
+    await expect(page).toHaveURL(/\/memories$/);
+    await expect(page.getByText("1 / 3")).toBeVisible();
+    await page.getByRole("button", { name: "Thả cảm xúc 🔥" }).click();
+    await page.getByPlaceholder("Viết bình luận...").fill("Đẹp quá!");
+    await page.getByRole("button", { name: "Gửi bình luận" }).click();
+    await expect(page.getByText("Đẹp quá!")).toBeVisible();
+
+    await page.getByRole("button", { name: "Khoảnh khắc tiếp theo" }).click();
+    await expect(page.getByText("2 / 3")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Thư viện" }).click();
+    await expect(page.getByText("Hoàng hôn hôm mưa vừa tạnh")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Bản đồ" }).click();
+    await expect(
+      page.locator(".leaflet-container")
+    ).toBeVisible();
+    const photoPin = page.getByRole("button", {
+      name: /Xem ảnh tại Quán trà ngõ Phan Đình Phùng/,
+    });
+    await expect(photoPin).toBeVisible();
+    await photoPin.click();
+    await expect(
+      page.getByRole("dialog", { name: "Ảnh tại Quán trà ngõ Phan Đình Phùng" })
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Chỉ đường" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Lưu chỗ" }).click();
+    await page
+      .getByPlaceholder("Tên quán hoặc chỗ chơi")
+      .fill("Tiệm sách Đinh Lễ");
+    await page.getByRole("button", { name: "Lưu địa điểm" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Ảnh tại Tiệm sách Đinh Lễ" })
+    ).toBeVisible();
+
+    // 4. Dates: "+ Lên lịch" creation + Weather suggestion engine + Bucket & Milestones
+    await bottomNav.getByRole("link", { name: "Hẹn hò" }).click();
+    await expect(page).toHaveURL(/\/dates$/);
+    await page.getByRole("button", { name: "Lên lịch", exact: true }).click();
+    await page.getByLabel("Tên buổi hẹn").fill("Xem phim tối thứ 6");
+    await page.getByRole("button", { name: "Lưu lịch hẹn" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Xem phim tối thứ 6" })
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Gợi ý" }).click();
+    await page.getByRole("button", { name: "Trời mưa xấu" }).click();
+    await expect(
+      page.getByText("Thời tiết xấu", { exact: true })
+    ).toBeVisible();
+    await expect(page.getByText(/Không lo ướt mưa/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Áp dụng vào Lịch hẹn" }).first().click();
+    await expect(page.getByText(/Đã áp dụng/)).toBeVisible();
+
+    await page.getByRole("tab", { name: "Muốn làm" }).click();
+    await expect(
+      page.getByText("Cùng tự làm gốm 1 buổi chiều ở Bát Tràng")
+    ).toBeVisible();
+    await page.getByRole("tab", { name: "Mốc nhớ" }).click();
+    await expect(page.getByText("Kỷ niệm 1 năm bên nhau")).toBeVisible();
+
+    // 5. Handbook: personal portrait avatar + measurements + allergy
+    await bottomNav.getByRole("link", { name: "Sổ tay" }).click();
+    await expect(page).toHaveURL(/\/handbook$/);
+    await expect(
+      page.getByRole("button", { name: "Đổi ảnh đại diện" })
+    ).toBeVisible();
+    await expect(page.getByAltText("Minh Anh")).toBeVisible();
+    await expect(page.getByText(/Hải sản có vỏ/)).toBeVisible();
+    await expect(page.getByText("Cao 162 cm")).toBeVisible();
+    await expect(page.getByText("Nặng 49 kg")).toBeVisible();
+
+    // 6. Settings: theme palette switcher + copy invite code
+    await page.getByRole("link", { name: "Cài đặt" }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    const paletteGroup = page.getByRole("radiogroup", {
+      name: "Chọn bảng màu không gian",
+    });
+    for (const [label, expectedTheme] of [
+      ["Hoàng hôn", "sunset"],
+      ["Oải hương", "twilight"],
+      ["Rượu vang", "burgundy"],
+      ["Hồng dâu", "rosewater"],
+    ] as const) {
+      await paletteGroup.getByRole("radio", { name: label }).click();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-theme",
+        expectedTheme
+      );
+    }
+    await page.getByRole("button", { name: "Sao chép mã" }).click();
+    await expect(page.getByText("Đã sao chép")).toBeVisible();
+  });
+
+  test("serves valid PWA web manifest", async ({ request }) => {
+    const res = await request.get("/manifest.webmanifest");
+    expect(res.ok()).toBeTruthy();
+    const manifest = await res.json();
+    expect(manifest.name).toBe("Love is a small thing");
+    expect(manifest.display).toBe("standalone");
+  });
+});
