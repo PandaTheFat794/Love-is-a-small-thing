@@ -130,6 +130,33 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     }
     await page.getByRole("button", { name: "Sao chép mã" }).click();
     await expect(page.getByText("Đã sao chép")).toBeVisible();
+
+    // 7. Settings: 4-digit PIN setup + lock + unlock + Invite & Login routes
+    await page.getByRole("switch", { name: "Bật khóa mã PIN 4 số" }).click();
+    await page.getByLabel("Nhập mã PIN 4 số mới").fill("1403");
+    await page.getByLabel("Xác nhận mã PIN 4 số").fill("1403");
+    await page.getByRole("button", { name: "Lưu mã PIN" }).click();
+    await page.getByRole("button", { name: "Khóa ngay" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Mở khóa ứng dụng bằng mã PIN 4 số" })
+    ).toBeVisible();
+    for (const digit of ["1", "4", "0", "3"]) {
+      await page.getByRole("button", { name: digit, exact: true }).click();
+    }
+    await expect(
+      page.getByRole("dialog", { name: "Mở khóa ứng dụng bằng mã PIN 4 số" })
+    ).toBeHidden();
+
+    await page.goto("/invite/LOVE7A");
+    await expect(
+      page.getByRole("heading", { name: "Lời mời ghép đôi" })
+    ).toBeVisible();
+    await expect(page.getByText("LOVE7A")).toBeVisible();
+
+    await page.goto("/login");
+    await expect(
+      page.getByRole("heading", { name: "Đăng nhập" })
+    ).toBeVisible();
   });
 
   test("serves valid PWA web manifest", async ({ request }) => {

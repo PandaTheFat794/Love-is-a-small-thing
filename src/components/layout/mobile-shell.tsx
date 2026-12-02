@@ -10,6 +10,7 @@ import {
   MessageCircleHeart,
   Settings,
 } from "lucide-react";
+import { PinLockGate } from "@/components/security/pin-lock-gate";
 import { ThemeSync } from "@/components/theme/palette-switcher";
 import { t, type MessageKey } from "@/lib/i18n";
 
@@ -58,6 +59,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <ThemeSync />
+        <PinLockGate />
 
         <main className="flex-1 px-5 pb-28 pt-5">
           <div key={pathname} className="page-enter">
