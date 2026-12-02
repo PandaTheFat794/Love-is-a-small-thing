@@ -23,12 +23,12 @@
 - [x] Tính năng Khóa nhanh mã PIN 4 số phía thiết bị (PBKDF2 SHA-256 + salt cục bộ, màn hình mở khóa `PinLockGate`, quên PIN → đăng nhập lại)
 - [x] Test unit/integration cho join code & PIN 4 số (`tests/unit/slice1-auth-pin.test.ts`) + Playwright E2E (`tests/e2e/navigation.spec.ts`) + verify live Firebase Auth & Firestore (`documents:commit HTTP 200`)
 
-## P0 — Slice 2: Trụ cột 1 — Sổ tay về nhau (2 lớp)
-- [ ] Migration DB + RLS: `personal_handbooks`, `partner_notes` (kiểm tra chặt `is_secret = true`)
-- [ ] UI Tab Sổ tay: chuyển nhanh giữa *"Về người ấy"* và *"Hồ sơ của tôi"*
-- [ ] UI & CRUD Hồ sơ tự điền: Ảnh đại diện cá nhân (`avatar_key`), Dị ứng (banner cảnh báo nổi bật), Món ăn yêu thích, Nước uống tủ + gu uống, Điều không thích, Sở thích, Địa chỉ (kèm nút Copy 1 chạm + toast), Số đo & Size đồ, mục tùy biến
-- [ ] UI & CRUD *"Ghi chú nhỏ về người ấy"* với phân loại + công tắc Bí mật/Chia sẻ
-- [ ] Test xác minh RLS: đối phương không thể đọc `partner_notes` có `is_secret = true`
+## P0 — Slice 2: Trụ cột 1 — Sổ tay về nhau (2 lớp) (DONE)
+- [x] Schema Firestore + Security Rules: `couples/{cid}/handbooks/{uid}`, `couples/{cid}/partner_notes/{id}` (`firestore.rules`, `src/lib/firebase/handbook.ts`)
+- [x] UI Tab Sổ tay: chuyển nhanh giữa *"Về người ấy"* và *"Hồ sơ của tôi"*
+- [x] UI & CRUD Hồ sơ tự điền: Ảnh đại diện cá nhân (nén & lưu Firestore), Dị ứng (banner cảnh báo nổi bật), Món ăn yêu thích, Nước uống tủ + gu uống, Điều không thích, Sở thích, Địa chỉ (kèm Copy 1 chạm), Số đo (Chiều cao/Cân nặng) & Size đồ, mục tùy biến
+- [x] UI & CRUD *"Ghi chú nhỏ về người ấy"* với phân loại + công tắc Bí mật/Chia sẻ (`isSecret`) + xóa ghi chú
+- [x] Impact Sync & Test: di chuyển `handbooks` + `partner_notes` khi ghép đôi `solo -> active` (`src/lib/firebase/pairing.ts`) + unit test cô lập `isSecret` (`tests/unit/slice2-handbook.test.ts`) + E2E Playwright (`tests/e2e/navigation.spec.ts`)
 
 ## P0 — Slice 3: Trụ cột 2 — Timeline Kỷ niệm (Nhật ký + Ảnh R2 Private)
 - [ ] Migration DB + RLS: `memories`, `memory_photos`, `memory_reactions`, `memory_comments`

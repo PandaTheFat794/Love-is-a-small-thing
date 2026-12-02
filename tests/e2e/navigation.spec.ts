@@ -110,6 +110,22 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(page.getByText("Cao 162 cm")).toBeVisible();
     await expect(page.getByText("Nặng 49 kg")).toBeVisible();
 
+    await page.getByRole("button", { name: "Thêm ghi chú" }).click();
+    await page
+      .getByPlaceholder("Tiêu đề (vd: Cỡ nhẫn ngón áp út)")
+      .fill("Thích trà hoa cúc");
+    await page
+      .getByPlaceholder("Ghi chú chi tiết về người ấy...")
+      .fill("Uống ấm trước khi ngủ");
+    await page.getByRole("button", { name: "Lưu ghi chú" }).click();
+    await expect(page.getByText("Thích trà hoa cúc")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Hồ sơ của tôi" }).click();
+    await page.getByRole("button", { name: "Chỉnh sửa" }).click();
+    await page.getByLabel("Chiều cao").fill("175 cm");
+    await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+    await expect(page.getByText("Cao 175 cm")).toBeVisible();
+
     // 6. Settings: theme palette switcher + copy invite code
     await page.getByRole("link", { name: "Cài đặt" }).click();
     await expect(page).toHaveURL(/\/settings$/);

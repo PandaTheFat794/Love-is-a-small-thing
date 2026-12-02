@@ -4,13 +4,13 @@
 Sản phẩm thương mại đầu tay **Love is a small thing** — Mobile-first Web App / PWA cho cặp đôi ghi nhớ và nâng niu những điều nhỏ bé về nhau. Miễn phí toàn bộ ở v1 để ổn định và kéo người dùng, kiến trúc sẵn sàng mở gói Pro theo cặp đôi ở v2.
 
 ## Trạng thái hiện tại
-- **Pha**: Đã hoàn thành **Slice 1 (Firebase Auth Google/Email, Solo-Start, Ghép đôi 6 ký tự & Khóa PIN 4 số PBKDF2)**. Đang triển khai **Slice 2 (Sổ tay về nhau 2 lớp + Firestore)**.
+- **Pha**: Đã hoàn thành **Slice 2 (Sổ tay về nhau 2 lớp + Firestore + `firestore.rules`)**. Chuẩn bị sang **Slice 3 (Kỷ niệm Locket, Bản đồ ghim ảnh, Nhắn tin `/chat` & R2/Firestore)**.
 - **Kiểm chứng mới nhất (`measured`, 2026-12-03)**:
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`eslint .`)
-  - `npm test`: PASS (`4` test files, `16` tests)
-  - `npm run test:e2e`: PASS (`2 passed (27.1s)` trên `mobile-chrome` `390×844`)
-  - Live Firebase: Email/Password + `/onboarding` + Firestore `documents:commit HTTP 200`; Google `createAuthUri HTTP 200` (`accounts.google.com`).
+  - `npm test`: PASS (`5` test files, `19` tests)
+  - `npm run test:e2e`: PASS (`2 passed (24.8s)` trên `mobile-chrome` `390×844`)
+  - Live Firebase: Email/Password + `/onboarding` + Firestore `documents:commit HTTP 200`; Google `createAuthUri HTTP 200`.
 - **Trở ngại / Điểm cần xác nhận**: Firestore hiện bật test mode khi dev; cần dán `firestore.rules` lên Console trước khi public. Git repo dùng GitFlow (`main` / `develop`).
 
 ## Kiến trúc chốt cho v1

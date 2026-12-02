@@ -76,3 +76,11 @@
   - `npm test` → PASS (`Test Files 4 passed (4)`, `Tests 16 passed (16)`)
   - `npm run test:e2e` → PASS (`2 passed (27.1s)` trên `mobile-chrome` `390×844`)
   - Live Firebase: đăng ký Email + Onboarding ghi Firestore `documents:commit HTTP 200` (tạo thật `users`, `couples`, `couple_invites`); Google `createAuthUri` trả `HTTP 200` (`accounts.google.com`).
+
+## 2026-12-03 — Slice 2: Sổ tay về nhau 2 lớp (Cloud Firestore + `firestore.rules`)
+- Tạo helper & schema Zod (`src/lib/firebase/handbook.ts`), luật cô lập cặp đôi & `isSecret` (`firestore.rules`), đồng bộ di chuyển `handbooks` và `partner_notes` trong `joinFirebaseCoupleWithMerge` (`src/lib/firebase/pairing.ts`), và nâng cấp `/handbook` (`src/components/handbook/handbook-preview.tsx`) với chỉnh sửa Hồ sơ cá nhân + đổi ảnh đại diện + CRUD Ghi chú nhỏ (Bí mật / Chia sẻ).
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 5 passed (5)`, `Tests 19 passed (19)`)
+  - `npm run test:e2e` → PASS (`2 passed (24.8s)` trên `mobile-chrome` `390×844`)
