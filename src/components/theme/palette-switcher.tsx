@@ -13,28 +13,28 @@ export const PALETTES: readonly {
 }[] = [
   {
     id: "rosewater",
-    label: "Hồng dâu",
-    swatchFrom: "#C9355B",
-    swatchTo: "#E6627A",
+    label: "Giấy ấm",
+    swatchFrom: "#C24156",
+    swatchTo: "#E07A8B",
     isDefault: true,
   },
   {
     id: "sunset",
     label: "Hoàng hôn",
-    swatchFrom: "#DF4B3D",
-    swatchTo: "#F28B63",
+    swatchFrom: "#C85228",
+    swatchTo: "#E58B65",
   },
   {
     id: "twilight",
     label: "Oải hương",
-    swatchFrom: "#7B3FD1",
-    swatchTo: "#DF4B82",
+    swatchFrom: "#6D48C5",
+    swatchTo: "#B77CE0",
   },
   {
     id: "burgundy",
     label: "Rượu vang",
-    swatchFrom: "#7A1638",
-    swatchTo: "#B83058",
+    swatchFrom: "#962845",
+    swatchTo: "#C25974",
   },
 ];
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { ChevronRight } from "lucide-react";
+import { BookHeart, Calendar, ChevronRight } from "lucide-react";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { loadDatePlans } from "@/lib/firebase/dates";
 import { loadCoupleHandbooks } from "@/lib/firebase/handbook";
@@ -17,7 +17,6 @@ const PREVIEW_SUMMARY = {
 };
 
 export function TodaySummary() {
-  const [isLiveCloud, setIsLiveCloud] = useState(false);
   const [summary, setSummary] = useState(PREVIEW_SUMMARY);
 
   useEffect(() => {
@@ -26,7 +25,6 @@ export function TodaySummary() {
 
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        setIsLiveCloud(false);
         setSummary(PREVIEW_SUMMARY);
         return;
       }
@@ -34,7 +32,6 @@ export function TodaySummary() {
       const space = await getUserSpace(user.uid);
       if (!space) return;
 
-      setIsLiveCloud(true);
       try {
         const [plans, hb] = await Promise.all([
           loadDatePlans(space.coupleId),
@@ -83,46 +80,43 @@ export function TodaySummary() {
   }, []);
 
   return (
-    <>
-      {/* Quiet Flat Hairline Summary */}
-      <section className="divide-y divide-paper-border border-y border-paper-border">
-        <Link
-          href="/dates"
-          className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-paper-soft/50"
-        >
+    <section className="divide-y divide-paper-border/80 border-t border-paper-border/80">
+      <Link
+        href="/dates"
+        className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-paper-soft/45"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <Calendar className="h-4 w-4 shrink-0 text-ink-muted" />
           <div className="min-w-0">
             <p className="text-xs font-medium text-ink-muted">Buổi hẹn tới</p>
-            <p className="truncate text-sm font-semibold text-ink-primary">
+            <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink-primary">
               {summary.dateText}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-sage">
-            <span>{summary.dateRight}</span>
-            <ChevronRight className="h-4 w-4 text-ink-muted" />
-          </div>
-        </Link>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-sage">
+          <span>{summary.dateRight}</span>
+          <ChevronRight className="h-4 w-4 text-ink-muted" />
+        </div>
+      </Link>
 
-        <Link
-          href="/handbook"
-          className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-paper-soft/50"
-        >
+      <Link
+        href="/handbook"
+        className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-paper-soft/45"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <BookHeart className="h-4 w-4 shrink-0 text-ink-muted" />
           <div className="min-w-0">
             <p className="text-xs font-medium text-ink-muted">
               {summary.handbookTitle}
             </p>
-            <p className="truncate text-sm font-medium text-ink-primary">
+            <p className="line-clamp-2 text-sm font-medium leading-snug text-ink-primary">
               {summary.handbookText}
             </p>
           </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-        </Link>
-      </section>
-
-      <p className="text-center text-[11px] text-ink-muted">
-        {isLiveCloud
-          ? "Chi tiêu cặp đôi mở ở v1.1"
-          : "Dữ liệu minh họa · Chi tiêu cặp đôi mở ở v1.1"}
-      </p>
-    </>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+      </Link>
+    </section>
   );
 }
