@@ -62,6 +62,37 @@ service cloud.firestore {
         allow update, delete: if isCoupleMember(coupleId)
           && resource.data.authorId == request.auth.uid;
       }
+
+      match /memories/{memoryId} {
+        allow read: if isCoupleMember(coupleId) && (
+          resource.data.isPrivate == false
+          || resource.data.authorId == request.auth.uid
+        );
+        allow create: if isCoupleMember(coupleId)
+          && request.resource.data.authorId == request.auth.uid;
+        allow update: if isCoupleMember(coupleId) && (
+          resource.data.authorId == request.auth.uid
+          || (
+            resource.data.isPrivate == false
+            && request.resource.data.authorId == resource.data.authorId
+            && request.resource.data.isPrivate == false
+          )
+        );
+        allow delete: if isCoupleMember(coupleId)
+          && resource.data.authorId == request.auth.uid;
+      }
+
+      match /visited_places/{placeId} {
+        allow read, create, update, delete: if isCoupleMember(coupleId);
+      }
+
+      match /messages/{messageId} {
+        allow read: if isCoupleMember(coupleId);
+        allow create: if isCoupleMember(coupleId)
+          && request.resource.data.senderId == request.auth.uid;
+        allow update, delete: if isCoupleMember(coupleId)
+          && resource.data.senderId == request.auth.uid;
+      }
     }
   }
 }

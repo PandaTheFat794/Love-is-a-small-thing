@@ -4,12 +4,12 @@
 Sản phẩm thương mại đầu tay **Love is a small thing** — Mobile-first Web App / PWA cho cặp đôi ghi nhớ và nâng niu những điều nhỏ bé về nhau. Miễn phí toàn bộ ở v1 để ổn định và kéo người dùng, kiến trúc sẵn sàng mở gói Pro theo cặp đôi ở v2.
 
 ## Trạng thái hiện tại
-- **Pha**: Đã hoàn thành **Slice 2 (Sổ tay về nhau 2 lớp + Firestore + `firestore.rules`)**. Chuẩn bị sang **Slice 3 (Kỷ niệm Locket, Bản đồ ghim ảnh, Nhắn tin `/chat` & R2/Firestore)**.
+- **Pha**: Đã hoàn thành **Slice 3 (Kỷ niệm Locket, Bản đồ ghim ảnh, Nhắn tin `/chat` realtime & nút "Đang nhớ bạn" nối Cloud Firestore)**. Chuẩn bị sang **Slice 4 (Lịch hẹn `/dates`, Trang chủ, xuất `.ics` & nhắc lịch)**.
 - **Kiểm chứng mới nhất (`measured`, 2026-12-03)**:
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`eslint .`)
-  - `npm test`: PASS (`5` test files, `19` tests)
-  - `npm run test:e2e`: PASS (`2 passed (24.8s)` trên `mobile-chrome` `390×844`)
+  - `npm test`: PASS (`6` test files, `23` tests)
+  - `npm run test:e2e`: PASS (`2 passed (23.4s)` trên `mobile-chrome` `390×844`)
   - Live Firebase: Email/Password + `/onboarding` + Firestore `documents:commit HTTP 200`; Google `createAuthUri HTTP 200`.
 - **Trở ngại / Điểm cần xác nhận**: Firestore hiện bật test mode khi dev; cần dán `firestore.rules` lên Console trước khi public. Git repo dùng GitFlow (`main` / `develop`).
 

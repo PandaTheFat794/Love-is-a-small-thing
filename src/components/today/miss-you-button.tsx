@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { Heart } from "lucide-react";
 import {
   CHAT_UPDATED_EVENT,
@@ -8,6 +9,13 @@ import {
   loadMessages,
   sendMissYouPulse,
 } from "@/lib/chat/preview-store";
+import {
+  countMissYouToday,
+  sendCoupleMessage,
+  subscribeCoupleMessages,
+} from "@/lib/firebase/chat";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { getUserSpace } from "@/lib/firebase/pairing";
 
 interface FloatingHeart {
   id: number;
@@ -15,22 +23,60 @@ interface FloatingHeart {
 }
 
 export function MissYouButton() {
+  const [authUid, setAuthUid] = useState<string | null>(null);
+  const [authName, setAuthName] = useState("Bạn");
+  const [coupleId, setCoupleId] = useState<string | null>(null);
   const [sentCount, setSentCount] = useState(0);
   const [justSent, setJustSent] = useState(false);
   const [hearts, setHearts] = useState<FloatingHeart[]>([]);
 
+  const isLiveCloud = Boolean(authUid && coupleId);
+
   useEffect(() => {
+    if (isLiveCloud) return;
     const sync = () => setSentCount(countMyMissYouToday(loadMessages()));
     sync();
     window.addEventListener(CHAT_UPDATED_EVENT, sync);
     return () => window.removeEventListener(CHAT_UPDATED_EVENT, sync);
+  }, [isLiveCloud]);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!isFirebaseConfigured() || !auth) return;
+
+    let unsubMessages: (() => void) | null = null;
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      if (unsubMessages) {
+        unsubMessages();
+        unsubMessages = null;
+      }
+
+      if (!user) {
+        setAuthUid(null);
+        setCoupleId(null);
+        return;
+      }
+
+      const space = await getUserSpace(user.uid);
+      if (!space) return;
+
+      setAuthUid(user.uid);
+      setAuthName(space.displayName || "Bạn");
+      setCoupleId(space.coupleId);
+
+      unsubMessages = subscribeCoupleMessages(space.coupleId, (msgs) => {
+        setSentCount(countMissYouToday(msgs, user.uid));
+      });
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubMessages) unsubMessages();
+    };
   }, []);
 
-  const handlePress = () => {
-    const updated = sendMissYouPulse("Bạn");
-    setSentCount(countMyMissYouToday(updated));
+  const triggerFloatingHearts = () => {
     setJustSent(true);
-
     const baseId = Date.now();
     const burst: FloatingHeart[] = [
       { id: baseId + 1, offsetX: -14 },
@@ -48,6 +94,21 @@ export function MissYouButton() {
     setTimeout(() => setJustSent(false), 2000);
   };
 
+  const handlePress = async () => {
+    triggerFloatingHearts();
+
+    if (isLiveCloud && coupleId && authUid) {
+      await sendCoupleMessage(coupleId, authUid, authName, {
+        type: "miss_you",
+        content: `${authName} vừa gửi tín hiệu · Đang nhớ bạn`,
+      });
+      return;
+    }
+
+    const updated = sendMissYouPulse("Bạn");
+    setSentCount(countMyMissYouToday(updated));
+  };
+
   return (
     <section className="paper-card relative flex items-center justify-between gap-3 rounded-[22px] px-4 py-3.5">
       <div className="flex min-w-0 items-center gap-3">
@@ -56,11 +117,13 @@ export function MissYouButton() {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink-primary">
-            Đang nhớ Minh Anh
+            {isLiveCloud ? "Đang nhớ người ấy" : "Đang nhớ Minh Anh"}
           </p>
           <p className="truncate text-xs text-ink-muted">
             {justSent
-              ? "Đã gửi nỗi nhớ tới Minh Anh!"
+              ? isLiveCloud
+                ? "Đã gửi nỗi nhớ tới người ấy!"
+                : "Đã gửi nỗi nhớ tới Minh Anh!"
               : `Đã gửi ${sentCount} lần hôm nay · Nhấn để gửi ôm`}
           </p>
         </div>
@@ -79,7 +142,7 @@ export function MissYouButton() {
         ))}
         <button
           type="button"
-          onClick={handlePress}
+          onClick={() => void handlePress()}
           aria-label="Gửi tín hiệu đang nhớ bạn"
           className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-6px_rgba(225,29,72,0.55)] transition-transform active:scale-95 hover:bg-accent-hover"
         >
