@@ -93,6 +93,18 @@ service cloud.firestore {
         allow update, delete: if isCoupleMember(coupleId)
           && resource.data.senderId == request.auth.uid;
       }
+
+      match /date_plans/{planId} {
+        allow read, create, update, delete: if isCoupleMember(coupleId);
+      }
+
+      match /bucket_list/{itemId} {
+        allow read, create, update, delete: if isCoupleMember(coupleId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow read, create, update, delete: if isCoupleMember(coupleId);
+      }
     }
   }
 }

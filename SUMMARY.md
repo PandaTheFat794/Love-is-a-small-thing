@@ -4,13 +4,13 @@
 Sản phẩm thương mại đầu tay **Love is a small thing** — Mobile-first Web App / PWA cho cặp đôi ghi nhớ và nâng niu những điều nhỏ bé về nhau. Miễn phí toàn bộ ở v1 để ổn định và kéo người dùng, kiến trúc sẵn sàng mở gói Pro theo cặp đôi ở v2.
 
 ## Trạng thái hiện tại
-- **Pha**: Đã hoàn thành **Slice 3 (Kỷ niệm Locket, Bản đồ ghim ảnh, Nhắn tin `/chat` realtime & nút "Đang nhớ bạn" nối Cloud Firestore)**. Chuẩn bị sang **Slice 4 (Lịch hẹn `/dates`, Trang chủ, xuất `.ics` & nhắc lịch)**.
+- **Pha**: Đã hoàn thành **Slice 4 (Lịch hẹn `/dates`, Bucket List, Mốc nhớ, Trang chủ `/` đổi ảnh bìa & ngày yêu, xuất `.ics` & Google Calendar nối Cloud Firestore)**. Sẵn sàng sang **Slice 5 (Hủy ghép đôi 7 ngày, Xuất JSON & Xóa tài khoản)** và **Slice 6 (Kiểm thử tổng, Security Audit & Deploy Vercel)**.
 - **Kiểm chứng mới nhất (`measured`, 2026-12-03)**:
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`eslint .`)
-  - `npm test`: PASS (`6` test files, `23` tests)
-  - `npm run test:e2e`: PASS (`2 passed (23.4s)` trên `mobile-chrome` `390×844`)
-  - Live Firebase: Email/Password + `/onboarding` + Firestore `documents:commit HTTP 200`; Google `createAuthUri HTTP 200`.
+  - `npm test`: PASS (`7` test files, `27` tests)
+  - `npm run test:e2e`: PASS (`2 passed (13.5s)` trên `mobile-chrome` `390×844`)
+  - Live Firebase: Email/Password + Google `createAuthUri HTTP 200` + Firestore `documents:commit HTTP 200`.
 - **Trở ngại / Điểm cần xác nhận**: Firestore hiện bật test mode khi dev; cần dán `firestore.rules` lên Console trước khi public. Git repo dùng GitFlow (`main` / `develop`).
 
 ## Kiến trúc chốt cho v1

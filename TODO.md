@@ -37,17 +37,17 @@
 - [x] UI Tab Kỷ niệm (`/memories`): **Đăng ảnh**, **Lướt kiểu Locket** (react emoji & bình luận trực tiếp), **Thư viện ảnh**, và **Bản đồ ghim ảnh (Leaflet + OpenStreetMap + Lưu chỗ)**
 - [x] Impact Sync & Test: di chuyển `memories`, `visited_places`, `messages` khi ghép đôi `solo -> active` (`src/lib/firebase/pairing.ts`) + unit test cô lập `isPrivate` & `countMissYouToday` (`tests/unit/slice3-memories-chat.test.ts`) + Playwright E2E
 
-## P0 — Slice 4: Trụ cột 3 — Lịch hẹn hò, Bucket List, Đếm ngày & Nhắc lịch
-- [ ] Schema Firestore + Rules: `date_plans`, `bucket_list_items`, `milestones`
-- [ ] UI Tab Hôm nay (Dashboard): Đếm ngày bên nhau + đổi ảnh bìa cá nhân lưu Firestore, [x] nút nhấn nhanh **"Đang nhớ bạn"** đồng bộ Firestore (`src/components/today/miss-you-button.tsx`)
+## P0 — Slice 4: Trụ cột 3 — Lịch hẹn hò, Bucket List, Đếm ngày & Nhắc lịch (Cơ bản DONE)
+- [x] Schema Firestore + Rules: `date_plans`, `bucket_list`, `milestones` (`firestore.rules`, `src/lib/firebase/dates.ts`, đồng bộ merge `solo -> active` ở `src/lib/firebase/pairing.ts`)
+- [x] UI Tab Hôm nay (Dashboard): Đếm ngày bên nhau + **Đổi ngày yêu** + đổi ảnh bìa cá nhân lưu Firestore (`src/components/today/today-hero.tsx`), nút **"Đang nhớ bạn"** đồng bộ Firestore (`src/components/today/miss-you-button.tsx`)
 - [x] Module **Nhắn tin cặp đôi (`/chat`)**: đồng bộ realtime `onSnapshot` trên Firestore, gửi tin chữ/ảnh/thẻ *"Đang nhớ bạn"* đồng bộ từ Trang chủ (`src/components/chat/chat-preview.tsx`)
-- [ ] UI & CRUD Lịch hẹn hò: nút **"+ Lên lịch"** + tạo/sửa buổi hẹn (ngày giờ, thành phố, link Google Maps, lịch trình theo giờ, checklist chuẩn bị, trạng thái) + nút 1 chạm **"Lưu thành Kỷ niệm"**
-- [x] Engine gợi ý địa điểm + lịch trình hẹn hò theo thời tiết & Sổ tay (tránh dị ứng, hợp gu ăn uống/sở thích) + API dự báo thời tiết ngày hẹn (`GET /api/weather` qua Open-Meteo, phân loại đẹp/thất thường/xấu)
-- [ ] Gắn dữ liệu thật Supabase vào màn hình Lịch hẹn & Gợi ý địa điểm (lưu `itinerary`, `weather_snapshot`)
-- [ ] UI & CRUD Danh sách "Muốn cùng nhau làm" (Date Bucket List) + nút 1 chạm **"Lên lịch hẹn"**
-- [ ] Xuất lịch `.ics` (`GET /api/dates/[id]/ics`) + nút thêm nhanh Google Calendar
+- [x] UI & CRUD Lịch hẹn hò: nút **"+ Lên lịch"** + checklist + nút 1 chạm **"Lưu thành Kỷ niệm"** (`src/components/dates/dates-preview.tsx`)
+- [x] Engine gợi ý địa điểm + lịch trình hẹn hò theo thời tiết & Sổ tay (nối dữ liệu thật `HandbookProfile` của người ấy khi đăng nhập) + API dự báo thời tiết ngày hẹn (`GET /api/weather`)
+- [x] Nối dữ liệu thật Firestore vào màn hình Lịch hẹn & Gợi ý địa điểm (lưu `itinerary`, `checklist`)
+- [x] UI & CRUD Danh sách "Muốn cùng nhau làm" (Date Bucket List) & "Mốc nhớ" + nút 1 chạm **"Lên lịch →"**
+- [x] Xuất lịch `.ics` (`GET /api/dates/ics`) + nút thêm nhanh **Google Calendar**
 - [ ] Tích hợp Resend + `GET /api/cron/daily` gửi email nhắc (trước buổi hẹn 24h; trước sinh nhật/mốc lớn 3 ngày & đúng ngày) chống trùng lặp
-- [ ] Test unit cho bộ tính mốc ngày yêu, sinh file `.ics`, và logic idempotency của cron email
+- [x] Test unit cho bộ tính mốc ngày yêu (`src/lib/date-planner/milestones.ts`) & sinh file `.ics` (`tests/unit/slice4-dates-ics.test.ts`) + Playwright E2E
 
 ## P1 — Slice 5: Hủy ghép đôi 7 ngày, Xuất dữ liệu & Xóa tài khoản
 - [ ] Luồng yêu cầu hủy ghép đôi (ẩn trong Cài đặt, nhập câu xác nhận) + gửi email cảnh báo cả 2 bên

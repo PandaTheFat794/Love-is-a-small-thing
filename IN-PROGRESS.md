@@ -1,10 +1,11 @@
 # IN-PROGRESS.md
 
 ## Bước kế tiếp ngay sau đây
-- Triển khai **Slice 4** trên nhánh mới từ `develop`: nối **Lịch hẹn hò (`/dates`: tạo lịch hẹn `+ Lên lịch`, áp dụng gợi ý địa điểm/thời tiết, Bucket List, Mốc nhớ, xuất `.ics`)** và **Trang chủ (`/`: đổi ảnh bìa & ngày kỷ niệm)** với Cloud Firestore.
+- Triển khai **Slice 5** trên nhánh mới từ `develop`: luồng **Hủy ghép đôi 7 ngày "suy nghĩ lại"** (ẩn trong Cài đặt, banner đếm ngược & nút hủy), **Xuất dữ liệu JSON** (`/api/couples/export` hoặc client export có xác thực), và **Xóa tài khoản độc lập**.
+- (Tùy chọn khi có domain gửi mail): gắn Resend + Vercel Cron cho email nhắc hẹn 24h & sinh nhật trước 3 ngày.
 
 ## Quyết định đang treo
-- Nhớ copy nội dung `firestore.rules` (đã cập nhật thêm `memories`, `visited_places`, `messages`) vào **Firebase Console → Firestore → Rules → Publish** trước khi chia sẻ cho người dùng thật; Cloudflare R2 và Resend gắn sau khi cần lưu ảnh gốc dung lượng lớn hoặc gửi email nhắc tự động.
+- Copy toàn bộ `firestore.rules` dán vào **Firebase Console → Firestore → Rules → Publish** trước khi chia sẻ cho người dùng thật.
 
 ## Trở ngại hiện tại
 - Không có trở ngại kỹ thuật chặn Slice 2; `.env.local` đã nối sẵn Firebase project `love-is-a-small-thing`.
