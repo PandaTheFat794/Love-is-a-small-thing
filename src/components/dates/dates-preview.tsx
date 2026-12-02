@@ -177,6 +177,7 @@ export function DatesPreview() {
   const [draftTime, setDraftTime] = useState("19:00");
   const [draftLocation, setDraftLocation] = useState("");
   const [draftNote, setDraftNote] = useState("");
+  const [createFormError, setCreateFormError] = useState<string | null>(null);
   const [appliedBanner, setAppliedBanner] = useState<string | null>(null);
 
   useEffect(() => {
@@ -296,7 +297,11 @@ export function DatesPreview() {
   const handleCreatePlan = (e: React.FormEvent) => {
     e.preventDefault();
     const title = draftTitle.trim();
-    if (!title) return;
+    if (!title) {
+      setCreateFormError("Vui lòng nhập tên buổi hẹn.");
+      return;
+    }
+    setCreateFormError(null);
 
     const cityLabel =
       SUPPORTED_CITIES.find((c) => c.id === cityId)?.label ?? "Hà Nội";
@@ -365,6 +370,7 @@ export function DatesPreview() {
       {/* Inline "+ Lên lịch" Creation Form */}
       {showCreateForm && (
         <form
+          noValidate
           onSubmit={handleCreatePlan}
           className="paper-card space-y-3 rounded-[24px] p-4"
         >
@@ -373,10 +379,12 @@ export function DatesPreview() {
           </p>
           <input
             type="text"
-            required
             aria-label="Tên buổi hẹn"
             value={draftTitle}
-            onChange={(e) => setDraftTitle(e.target.value)}
+            onChange={(e) => {
+              setDraftTitle(e.target.value);
+              if (createFormError) setCreateFormError(null);
+            }}
             placeholder="Tên buổi hẹn (vd: Xem phim tối thứ 6)"
             className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
           />
@@ -412,10 +420,18 @@ export function DatesPreview() {
             placeholder="Ghi chú chuẩn bị..."
             className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
           />
+          {createFormError && (
+            <p role="alert" className="text-xs font-medium text-accent">
+              {createFormError}
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={() => {
+                setShowCreateForm(false);
+                setCreateFormError(null);
+              }}
               className="rounded-full px-3.5 py-2 text-xs font-medium text-ink-secondary"
             >
               Hủy

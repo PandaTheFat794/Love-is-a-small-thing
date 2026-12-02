@@ -81,6 +81,20 @@ export function LoginForm({
     e.preventDefault();
     setError(null);
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError("Vui lòng nhập địa chỉ email.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Địa chỉ email chưa đúng định dạng.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Mật khẩu cần tối thiểu 6 ký tự.");
+      return;
+    }
+
     const auth = getFirebaseAuth();
     if (!firebaseReady || !auth) {
       router.push(`/onboarding?next=${encodeURIComponent(safeNext)}`);
@@ -240,14 +254,16 @@ export function LoginForm({
           <span className="h-px flex-1 bg-paper-border" />
         </div>
 
-        <form onSubmit={handleEmailAuth} className="space-y-3">
+        <form noValidate onSubmit={handleEmailAuth} className="space-y-3">
           <label className="block space-y-1">
             <span className="text-xs font-medium text-ink-secondary">Email</span>
             <input
               type="email"
-              required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
               placeholder="ban@example.com"
               className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
             />
@@ -259,17 +275,22 @@ export function LoginForm({
             </span>
             <input
               type="password"
-              required
-              minLength={6}
+              maxLength={128}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError(null);
+              }}
               placeholder="Tối thiểu 6 ký tự"
               className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
             />
           </label>
 
           {error && (
-            <p className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent">
+            <p
+              role="alert"
+              className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent"
+            >
               {error}
             </p>
           )}

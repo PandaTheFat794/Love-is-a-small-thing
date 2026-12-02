@@ -183,6 +183,12 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(
       page.getByRole("heading", { name: "Đăng nhập" })
     ).toBeVisible();
+
+    await page.goto("/onboarding");
+    await page.getByRole("button", { name: "Bắt đầu dùng ngay" }).click();
+    await expect(page.locator("form").getByRole("alert")).toHaveText(
+      "Vui lòng nhập tên của bạn trước khi bắt đầu."
+    );
   });
 
   test("serves valid PWA web manifest", async ({ request }) => {

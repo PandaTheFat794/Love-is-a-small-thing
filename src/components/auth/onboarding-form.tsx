@@ -20,6 +20,10 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!displayName.trim()) {
+      setError("Vui lòng nhập tên của bạn trước khi bắt đầu.");
+      return;
+    }
     setLoading(true);
     try {
       const auth = getFirebaseAuth();
@@ -82,6 +86,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
       </header>
 
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="paper-card rounded-[24px] p-5 space-y-4"
       >
@@ -91,10 +96,12 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
           </span>
           <input
             type="text"
-            required
             maxLength={60}
             value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
+            onChange={(e) => {
+              setDisplayName(e.target.value);
+              if (error) setError(null);
+            }}
             placeholder="Ví dụ: Minh Quân"
             className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
@@ -127,7 +134,10 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
         </label>
 
         {error && (
-          <p className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent">
+          <p
+            role="alert"
+            className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent"
+          >
             {error}
           </p>
         )}

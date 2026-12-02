@@ -219,6 +219,7 @@ export function MemoriesPreview() {
   const [newMemLocation, setNewMemLocation] = useState("");
   const [newMemImage, setNewMemImage] = useState("/images/demo/hero-sunset.jpg");
   const [newMemPrivate, setNewMemPrivate] = useState(false);
+  const [memoryFormError, setMemoryFormError] = useState<string | null>(null);
   const [savingMemory, setSavingMemory] = useState(false);
 
   // Visited Places + Photo-Pin Map state
@@ -237,6 +238,7 @@ export function MemoriesPreview() {
   const [newPlacePhoto, setNewPlacePhoto] = useState<string>(
     "/images/demo/coffee-date.jpg"
   );
+  const [placeFormError, setPlaceFormError] = useState<string | null>(null);
   const [savingPlace, setSavingPlace] = useState(false);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -350,7 +352,11 @@ export function MemoriesPreview() {
   const handleCreateMemory = async (e: React.FormEvent) => {
     e.preventDefault();
     const title = newMemTitle.trim();
-    if (!title) return;
+    if (!title) {
+      setMemoryFormError("Vui lòng nhập tiêu đề khoảnh khắc.");
+      return;
+    }
+    setMemoryFormError(null);
 
     setSavingMemory(true);
     try {
@@ -519,7 +525,11 @@ export function MemoriesPreview() {
     e.preventDefault();
     const name = newPlaceName.trim();
     const address = newPlaceAddress.trim() || `${name}, Hà Nội`;
-    if (!name) return;
+    if (!name) {
+      setPlaceFormError("Vui lòng nhập tên quán hoặc địa điểm.");
+      return;
+    }
+    setPlaceFormError(null);
 
     const jitterLat = 21.033 + ((places.length * 7) % 15) * 0.0012;
     const jitterLng = 105.842 + ((places.length * 11) % 15) * 0.0011;
@@ -597,6 +607,7 @@ export function MemoriesPreview() {
       {/* Inline Locket Memory Composer */}
       {showNewMemory && (
         <form
+          noValidate
           onSubmit={handleCreateMemory}
           className="paper-card space-y-3 rounded-[22px] p-4 text-xs"
         >
@@ -605,10 +616,12 @@ export function MemoriesPreview() {
           </p>
           <input
             type="text"
-            required
             maxLength={120}
             value={newMemTitle}
-            onChange={(e) => setNewMemTitle(e.target.value)}
+            onChange={(e) => {
+              setNewMemTitle(e.target.value);
+              if (memoryFormError) setMemoryFormError(null);
+            }}
             placeholder="Tiêu đề khoảnh khắc (vd: Cà phê chiều mưa)"
             className="w-full rounded-xl border border-paper-border-strong bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
@@ -640,6 +653,11 @@ export function MemoriesPreview() {
               />
             </label>
           </div>
+          {memoryFormError && (
+            <p role="alert" className="text-xs font-medium text-accent">
+              {memoryFormError}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
               type="button"
@@ -863,6 +881,7 @@ export function MemoriesPreview() {
               )}
 
               <form
+                noValidate
                 onSubmit={handleAddComment}
                 className="flex items-center gap-2"
               >
@@ -1026,6 +1045,7 @@ export function MemoriesPreview() {
           {/* Inline Add Visited Place + Photo Form */}
           {showAddPlace && (
             <form
+              noValidate
               onSubmit={handleSaveNewPlace}
               className="paper-card space-y-3 rounded-[22px] p-4"
             >
@@ -1035,9 +1055,11 @@ export function MemoriesPreview() {
               <div className="grid grid-cols-3 gap-2">
                 <input
                   type="text"
-                  required
                   value={newPlaceName}
-                  onChange={(e) => setNewPlaceName(e.target.value)}
+                  onChange={(e) => {
+                    setNewPlaceName(e.target.value);
+                    if (placeFormError) setPlaceFormError(null);
+                  }}
                   placeholder="Tên quán hoặc chỗ chơi"
                   className="col-span-2 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
                 />
@@ -1080,6 +1102,11 @@ export function MemoriesPreview() {
                   className="hidden"
                 />
               </label>
+              {placeFormError && (
+                <p role="alert" className="text-xs font-medium text-accent">
+                  {placeFormError}
+                </p>
+              )}
               <div className="flex justify-end gap-2">
                 <button
                   type="button"

@@ -178,6 +178,7 @@ export function HandbookPreview() {
   const [customLabel, setCustomLabel] = useState("");
   const [customValue, setCustomValue] = useState("");
   const [savingMine, setSavingMine] = useState(false);
+  const [mineFormError, setMineFormError] = useState<string | null>(null);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
 
   const [showNoteForm, setShowNoteForm] = useState(false);
@@ -185,6 +186,7 @@ export function HandbookPreview() {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [noteSecret, setNoteSecret] = useState(true);
+  const [noteFormError, setNoteFormError] = useState<string | null>(null);
   const [savingNote, setSavingNote] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -278,6 +280,11 @@ export function HandbookPreview() {
 
   const handleSaveMine = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!draftMine.name.trim()) {
+      setMineFormError("Vui lòng nhập tên trong hồ sơ.");
+      return;
+    }
+    setMineFormError(null);
     setSavingMine(true);
     setProfileNotice(null);
 
@@ -361,7 +368,15 @@ export function HandbookPreview() {
 
   const handleCreateNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noteTitle.trim() || !noteContent.trim()) return;
+    if (!noteTitle.trim()) {
+      setNoteFormError("Vui lòng nhập tiêu đề ghi chú.");
+      return;
+    }
+    if (!noteContent.trim()) {
+      setNoteFormError("Vui lòng nhập nội dung ghi chú.");
+      return;
+    }
+    setNoteFormError(null);
     setSavingNote(true);
     try {
       let created: PartnerNote;
@@ -518,6 +533,7 @@ export function HandbookPreview() {
       {/* Layer 1: Edit Own Handbook Form */}
       {activeTab === "mine" && editingMine && (
         <form
+          noValidate
           onSubmit={handleSaveMine}
           className="paper-card rounded-[24px] p-4 space-y-3 text-xs"
         >
@@ -526,11 +542,11 @@ export function HandbookPreview() {
               <span className="font-medium text-ink-secondary">Tên *</span>
               <input
                 type="text"
-                required
                 value={draftMine.name}
-                onChange={(e) =>
-                  setDraftMine({ ...draftMine, name: e.target.value })
-                }
+                onChange={(e) => {
+                  setDraftMine({ ...draftMine, name: e.target.value });
+                  if (mineFormError) setMineFormError(null);
+                }}
                 className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
             </label>
@@ -685,10 +701,18 @@ export function HandbookPreview() {
             />
           </div>
 
+          {mineFormError && (
+            <p role="alert" className="text-xs font-medium text-accent">
+              {mineFormError}
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
-              onClick={() => setEditingMine(false)}
+              onClick={() => {
+                setEditingMine(false);
+                setMineFormError(null);
+              }}
               className="rounded-full px-3.5 py-2 text-xs font-medium text-ink-muted hover:text-ink-primary"
             >
               Hủy
@@ -909,6 +933,7 @@ export function HandbookPreview() {
 
           {showNoteForm && (
             <form
+              noValidate
               onSubmit={handleCreateNote}
               className="paper-card rounded-[20px] p-4 space-y-3 text-xs"
             >
@@ -931,23 +956,33 @@ export function HandbookPreview() {
 
               <input
                 type="text"
-                required
                 maxLength={100}
                 value={noteTitle}
-                onChange={(e) => setNoteTitle(e.target.value)}
+                onChange={(e) => {
+                  setNoteTitle(e.target.value);
+                  if (noteFormError) setNoteFormError(null);
+                }}
                 placeholder="Tiêu đề (vd: Cỡ nhẫn ngón áp út)"
                 className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
 
               <textarea
                 rows={2}
-                required
                 maxLength={600}
                 value={noteContent}
-                onChange={(e) => setNoteContent(e.target.value)}
+                onChange={(e) => {
+                  setNoteContent(e.target.value);
+                  if (noteFormError) setNoteFormError(null);
+                }}
                 placeholder="Ghi chú chi tiết về người ấy..."
                 className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
+
+              {noteFormError && (
+                <p role="alert" className="text-xs font-medium text-accent">
+                  {noteFormError}
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-2">
                 <button

@@ -321,6 +321,7 @@ export function SettingsPreview() {
         </div>
 
         <form
+          noValidate
           onSubmit={handleJoinSubmit}
           className="space-y-2 border-t border-paper-border pt-3"
         >
@@ -411,6 +412,7 @@ export function SettingsPreview() {
 
           {pinMode === "setup" && (
             <form
+              noValidate
               onSubmit={handleSaveNewPin}
               className="space-y-2 rounded-2xl bg-paper-soft p-3"
             >
@@ -464,6 +466,7 @@ export function SettingsPreview() {
 
           {pinMode === "disable" && (
             <form
+              noValidate
               onSubmit={handleDisablePin}
               className="space-y-2 rounded-2xl bg-paper-soft p-3"
             >

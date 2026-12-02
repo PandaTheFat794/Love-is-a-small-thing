@@ -257,6 +257,7 @@ export function ChatPreview() {
 
       {/* Composer Bar */}
       <form
+        noValidate
         onSubmit={handleSendText}
         className="flex items-center gap-2 rounded-full border border-paper-border-strong bg-white p-1.5 shadow-xs"
       >
