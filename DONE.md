@@ -93,3 +93,12 @@
   - `npm run lint` → PASS (`eslint .`)
   - `npm test` → PASS (`Test Files 6 passed (6)`, `Tests 23 passed (23)` — gồm `tests/unit/slice3-memories-chat.test.ts`)
   - `npm run test:e2e` → PASS (`2 passed (23.4s)` trên `mobile-chrome` `390×844`)
+
+## 2026-12-03 — Slice 4: Lịch hẹn hò (`/dates`), Bucket List, Mốc nhớ, Trang chủ `/` & Xuất lịch `.ics` / Google Calendar
+- Tạo module tính đếm ngày yêu & mốc sắp tới (`src/lib/date-planner/milestones.ts`), sinh file lịch chuẩn RFC 5545 & link Google Calendar (`src/lib/date-planner/ics.ts`, `GET /api/dates/ics` tại `src/app/api/dates/ics/route.ts`), và CRUD Firestore cho `date_plans`, `bucket_list`, `milestones` + `coverDataUrl`/`anniversaryDate` (`src/lib/firebase/dates.ts`).
+- Cập nhật `firestore.rules` & mở rộng gộp `solo -> active` trong `src/lib/firebase/pairing.ts`; nâng cấp `TodayHero` (`/` — Đổi ngày yêu & Đổi ảnh bìa lưu Firestore) và `DatesPreview` (`/dates` — CRUD Lịch hẹn, nối `HandbookProfile` thật cho Gợi ý, thêm Ý tưởng Muốn làm, thêm Mốc nhớ, Lưu thành Kỷ niệm, tải `.ics` & Google Calendar).
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 7 passed (7)`, `Tests 27 passed (27)` — gồm `tests/unit/slice4-dates-ics.test.ts`)
+  - `npm run test:e2e` → PASS (`2 passed (13.5s)` trên `mobile-chrome` `390×844`, gồm test `GET /api/dates/ics`, Bucket List & Mốc nhớ)

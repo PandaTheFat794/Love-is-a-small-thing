@@ -199,6 +199,9 @@ export async function joinFirebaseCoupleWithMerge(
       { sub: "memories", ownerField: "authorId" },
       { sub: "visited_places", ownerField: "createdBy" },
       { sub: "messages", ownerField: "senderId" },
+      { sub: "date_plans", ownerField: "createdBy" },
+      { sub: "bucket_list", ownerField: "createdBy" },
+      { sub: "milestones", ownerField: "createdBy" },
     ] as const;
 
     for (const cfg of subConfigs) {

@@ -106,8 +106,22 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(
       page.getByText("Cùng tự làm gốm 1 buổi chiều ở Bát Tràng")
     ).toBeVisible();
+    await page.getByRole("button", { name: "Thêm ý tưởng" }).click();
+    await page
+      .getByPlaceholder("Điều hai đứa muốn làm cùng nhau...")
+      .fill("Đạp xe quanh Hồ Tây");
+    await page.getByRole("button", { name: "Lưu ý tưởng" }).click();
+    await expect(page.getByText("Đạp xe quanh Hồ Tây")).toBeVisible();
+
     await page.getByRole("tab", { name: "Mốc nhớ" }).click();
     await expect(page.getByText("Kỷ niệm 1 năm bên nhau")).toBeVisible();
+    await page.getByRole("button", { name: "Thêm mốc nhớ" }).click();
+    await page
+      .getByPlaceholder("Tên mốc nhớ (vd: Kỷ niệm 2 năm)")
+      .fill("Ngày đi Đà Lạt đầu tiên");
+    await page.getByLabel("Ngày mốc nhớ").fill("2026-12-20");
+    await page.getByRole("button", { name: "Lưu mốc nhớ" }).click();
+    await expect(page.getByText("Ngày đi Đà Lạt đầu tiên")).toBeVisible();
 
     // 5. Handbook: personal portrait avatar + measurements + allergy
     await bottomNav.getByRole("link", { name: "Sổ tay" }).click();
@@ -191,11 +205,20 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     );
   });
 
-  test("serves valid PWA web manifest", async ({ request }) => {
+  test("serves valid PWA web manifest and .ics calendar export", async ({
+    request,
+  }) => {
     const res = await request.get("/manifest.webmanifest");
     expect(res.ok()).toBeTruthy();
     const manifest = await res.json();
     expect(manifest.name).toBe("Love is a small thing");
     expect(manifest.display).toBe("standalone");
+
+    const icsRes = await request.get(
+      "/api/dates/ics?title=Hen%20ho%20Ho%20Tay&date=2026-12-05&time=19:00"
+    );
+    expect(icsRes.ok()).toBeTruthy();
+    expect(icsRes.headers()["content-type"]).toContain("text/calendar");
+    expect(await icsRes.text()).toContain("BEGIN:VCALENDAR");
   });
 });
