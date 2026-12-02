@@ -2,8 +2,11 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
+  query,
   runTransaction,
   serverTimestamp,
+  where,
 } from "firebase/firestore";
 import {
   generateInviteCode,
@@ -175,6 +178,30 @@ export async function joinFirebaseCoupleWithMerge(
     throw new Error("Mã mời phải gồm đúng 6 ký tự chữ hoặc số.");
   }
 
+  // Pre-load joining user's solo handbook & notes (Firestore tx cannot run collection queries)
+  const myExistingSpace = await getUserSpace(uid);
+  let oldHandbookData: Record<string, unknown> | null = null;
+  let oldNotes: { id: string; data: Record<string, unknown> }[] = [];
+
+  if (myExistingSpace && myExistingSpace.coupleStatus === "solo") {
+    const oldHbSnap = await getDoc(
+      doc(db, "couples", myExistingSpace.coupleId, "handbooks", uid)
+    );
+    if (oldHbSnap.exists()) {
+      oldHandbookData = oldHbSnap.data() as Record<string, unknown>;
+    }
+    const oldNotesSnap = await getDocs(
+      query(
+        collection(db, "couples", myExistingSpace.coupleId, "partner_notes"),
+        where("authorId", "==", uid)
+      )
+    );
+    oldNotes = oldNotesSnap.docs.map((d) => ({
+      id: d.id,
+      data: d.data() as Record<string, unknown>,
+    }));
+  }
+
   try {
     const targetCoupleId = await runTransaction(db, async (tx) => {
       const inviteRef = doc(db, "couple_invites", code);
@@ -241,6 +268,23 @@ export async function joinFirebaseCoupleWithMerge(
             currentAnniversary = currentData.anniversaryDate ?? null;
             if (currentData.inviteCode) {
               tx.delete(doc(db, "couple_invites", currentData.inviteCode));
+            }
+            if (oldHandbookData) {
+              tx.set(
+                doc(db, "couples", targetCoupleRef.id, "handbooks", uid),
+                oldHandbookData,
+                { merge: true }
+              );
+              tx.delete(doc(db, "couples", currentCoupleId, "handbooks", uid));
+            }
+            for (const note of oldNotes) {
+              tx.set(
+                doc(db, "couples", targetCoupleRef.id, "partner_notes", note.id),
+                note.data
+              );
+              tx.delete(
+                doc(db, "couples", currentCoupleId, "partner_notes", note.id)
+              );
             }
             tx.delete(currentCoupleRef);
           }
