@@ -15,6 +15,7 @@ import {
   Square,
   Sun,
 } from "lucide-react";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { buildGoogleCalendarUrl } from "@/lib/date-planner/ics";
 import { calculateDaysUntilDate } from "@/lib/date-planner/milestones";
 import {
@@ -664,16 +665,20 @@ export function DatesPreview() {
         </button>
       </header>
 
-      {/* Inline "+ Lên lịch" Creation Form */}
-      {showCreateForm && (
+      {/* Bottom Sheet "+ Lên lịch" Creation Form */}
+      <BottomSheet
+        open={showCreateForm}
+        onClose={() => {
+          setShowCreateForm(false);
+          setCreateFormError(null);
+        }}
+        title="Tạo lịch hẹn mới"
+      >
         <form
           noValidate
           onSubmit={handleCreatePlan}
-          className="paper-card space-y-3 rounded-[24px] p-4"
+          className="space-y-3 text-xs"
         >
-          <p className="font-serif text-base font-semibold text-ink-primary">
-            Tạo lịch hẹn mới
-          </p>
           <input
             type="text"
             aria-label="Tên buổi hẹn"
@@ -683,7 +688,7 @@ export function DatesPreview() {
               if (createFormError) setCreateFormError(null);
             }}
             placeholder="Tên buổi hẹn (vd: Xem phim tối thứ 6)"
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -707,7 +712,7 @@ export function DatesPreview() {
             value={draftLocation}
             onChange={(e) => setDraftLocation(e.target.value)}
             placeholder="Địa điểm (vd: Rạp CGV Vincom Bà Triệu)"
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <input
             type="text"
@@ -715,14 +720,14 @@ export function DatesPreview() {
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}
             placeholder="Ghi chú chuẩn bị..."
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
           {createFormError && (
             <p role="alert" className="text-xs font-medium text-accent">
               {createFormError}
             </p>
           )}
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={() => {
@@ -741,7 +746,7 @@ export function DatesPreview() {
             </button>
           </div>
         </form>
-      )}
+      </BottomSheet>
 
       {/* Clean 4-tab underline bar */}
       <div
@@ -816,7 +821,7 @@ export function DatesPreview() {
               return (
                 <article
                   key={plan.id}
-                  className="paper-card rounded-[24px] p-5 space-y-4"
+                  className="space-y-3.5 rounded-[24px] border border-paper-border bg-paper-surface p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -865,11 +870,7 @@ export function DatesPreview() {
                   )}
 
                   {/* Minimal Vertical Itinerary */}
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-semibold text-ink-secondary">
-                      Lịch trình theo giờ
-                    </p>
-                    <ol className="space-y-3 border-l border-paper-border-strong pl-4">
+                  <ol className="space-y-2.5 border-l border-paper-border-strong pl-4">
                       {plan.itinerary.map((stop, idx) => (
                         <li key={`${stop.time}-${idx}`} className="relative">
                           <span
@@ -904,7 +905,6 @@ export function DatesPreview() {
                         </li>
                       ))}
                     </ol>
-                  </div>
 
                   {/* Clean Checklist */}
                   <div className="space-y-2 border-t border-paper-border pt-3.5">
@@ -1067,14 +1067,6 @@ export function DatesPreview() {
                   <span className={`font-semibold ${weatherStyle.tone}`}>
                     {effectiveWeather.label}
                   </span>
-                  <span className="text-ink-muted">
-                    ·{" "}
-                    {effectiveWeather.source === "open-meteo"
-                      ? "Open-Meteo"
-                      : effectiveWeather.source === "simulation"
-                        ? "Giả lập"
-                        : "Dự phòng"}
-                  </span>
                 </div>
                 <p className="text-xs font-medium text-ink-primary">
                   {effectiveWeather.city} · {effectiveWeather.summary}
@@ -1214,11 +1206,18 @@ export function DatesPreview() {
             </button>
           </div>
 
-          {showBucketForm && (
+          <BottomSheet
+            open={showBucketForm}
+            onClose={() => {
+              setShowBucketForm(false);
+              setBucketError(null);
+            }}
+            title="Thêm ý tưởng mới"
+          >
             <form
               noValidate
               onSubmit={handleCreateBucket}
-              className="paper-card rounded-[20px] p-4 space-y-2.5 text-xs"
+              className="space-y-3 text-xs"
             >
               <input
                 type="text"
@@ -1228,14 +1227,14 @@ export function DatesPreview() {
                   if (bucketError) setBucketError(null);
                 }}
                 placeholder="Điều hai đứa muốn làm cùng nhau..."
-                className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
               />
               <div className="grid grid-cols-3 gap-2">
                 <select
                   aria-label="Nhóm ý tưởng"
                   value={bucketCategory}
                   onChange={(e) => setBucketCategory(e.target.value)}
-                  className="rounded-xl border border-paper-border bg-white px-2 py-2 text-xs text-ink-primary"
+                  className="rounded-xl border border-paper-border-strong bg-paper-bg px-2 py-2 text-xs text-ink-primary"
                 >
                   <option value="Đi chơi">Đi chơi</option>
                   <option value="Ăn uống">Ăn uống</option>
@@ -1247,7 +1246,7 @@ export function DatesPreview() {
                   value={bucketNote}
                   onChange={(e) => setBucketNote(e.target.value)}
                   placeholder="Ghi chú nhỏ..."
-                  className="col-span-2 rounded-xl border border-paper-border bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+                  className="col-span-2 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
                 />
               </div>
               {bucketError && (
@@ -1255,10 +1254,13 @@ export function DatesPreview() {
                   {bucketError}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowBucketForm(false)}
+                  onClick={() => {
+                    setShowBucketForm(false);
+                    setBucketError(null);
+                  }}
                   className="rounded-full px-3 py-1.5 text-ink-muted"
                 >
                   Hủy
@@ -1271,7 +1273,7 @@ export function DatesPreview() {
                 </button>
               </div>
             </form>
-          )}
+          </BottomSheet>
 
           <div className="divide-y divide-paper-border border-y border-paper-border">
             {bucketItems.map((item) => (
@@ -1313,11 +1315,18 @@ export function DatesPreview() {
             </button>
           </div>
 
-          {showMilestoneForm && (
+          <BottomSheet
+            open={showMilestoneForm}
+            onClose={() => {
+              setShowMilestoneForm(false);
+              setMsError(null);
+            }}
+            title="Thêm mốc nhớ"
+          >
             <form
               noValidate
               onSubmit={handleCreateMilestone}
-              className="paper-card rounded-[20px] p-4 space-y-2.5 text-xs"
+              className="space-y-3 text-xs"
             >
               <input
                 type="text"
@@ -1327,7 +1336,7 @@ export function DatesPreview() {
                   if (msError) setMsError(null);
                 }}
                 placeholder="Tên mốc nhớ (vd: Kỷ niệm 2 năm)"
-                className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
               />
               <div className="flex items-center gap-2">
                 <input
@@ -1338,7 +1347,7 @@ export function DatesPreview() {
                     setMsDate(e.target.value);
                     if (msError) setMsError(null);
                   }}
-                  className="tabular-nums min-w-0 flex-1 rounded-xl border border-paper-border bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+                  className="tabular-nums min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
                 />
                 <label className="inline-flex shrink-0 items-center gap-1.5 text-ink-secondary">
                   <input
@@ -1355,10 +1364,13 @@ export function DatesPreview() {
                   {msError}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowMilestoneForm(false)}
+                  onClick={() => {
+                    setShowMilestoneForm(false);
+                    setMsError(null);
+                  }}
                   className="rounded-full px-3 py-1.5 text-ink-muted"
                 >
                   Hủy
@@ -1371,7 +1383,7 @@ export function DatesPreview() {
                 </button>
               </div>
             </form>
-          )}
+          </BottomSheet>
 
           <div className="divide-y divide-paper-border border-y border-paper-border">
             {milestones.map((ms) => (

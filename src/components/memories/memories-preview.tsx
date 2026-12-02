@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { VisitedPlacesMap } from "@/components/memories/visited-places-map";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import {
   addMemoryComment,
@@ -604,16 +605,20 @@ export function MemoriesPreview() {
         </button>
       </header>
 
-      {/* Inline Locket Memory Composer */}
-      {showNewMemory && (
+      {/* Bottom Sheet Locket Memory Composer */}
+      <BottomSheet
+        open={showNewMemory}
+        onClose={() => {
+          setShowNewMemory(false);
+          setMemoryFormError(null);
+        }}
+        title="Lưu khoảnh khắc mới"
+      >
         <form
           noValidate
           onSubmit={handleCreateMemory}
-          className="paper-card space-y-3 rounded-[22px] p-4 text-xs"
+          className="space-y-3 text-xs"
         >
-          <p className="font-serif text-sm font-semibold text-ink-primary">
-            Lưu khoảnh khắc mới
-          </p>
           <input
             type="text"
             maxLength={120}
@@ -623,7 +628,7 @@ export function MemoriesPreview() {
               if (memoryFormError) setMemoryFormError(null);
             }}
             placeholder="Tiêu đề khoảnh khắc (vd: Cà phê chiều mưa)"
-            className="w-full rounded-xl border border-paper-border-strong bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <textarea
             rows={2}
@@ -631,7 +636,7 @@ export function MemoriesPreview() {
             value={newMemContent}
             onChange={(e) => setNewMemContent(e.target.value)}
             placeholder="Kể lại đôi dòng về lúc đó..."
-            className="w-full rounded-xl border border-paper-border-strong bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <div className="flex items-center gap-2">
             <input
@@ -640,9 +645,9 @@ export function MemoriesPreview() {
               value={newMemLocation}
               onChange={(e) => setNewMemLocation(e.target.value)}
               placeholder="Địa điểm (vd: Hồ Tây)"
-              className="min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+              className="min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
             />
-            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-paper-border-strong bg-white px-3 py-2 font-medium text-ink-primary hover:border-accent">
+            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-2 font-medium text-ink-primary hover:border-accent">
               <Camera className="h-3.5 w-3.5 text-accent" />
               <span>Chọn ảnh</span>
               <input
@@ -664,7 +669,7 @@ export function MemoriesPreview() {
               role="switch"
               aria-checked={newMemPrivate}
               onClick={() => setNewMemPrivate((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-white px-3 py-1.5 font-medium text-ink-primary"
+              className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-1.5 font-medium text-ink-primary"
             >
               {newMemPrivate ? (
                 <>
@@ -681,7 +686,10 @@ export function MemoriesPreview() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setShowNewMemory(false)}
+                onClick={() => {
+                  setShowNewMemory(false);
+                  setMemoryFormError(null);
+                }}
                 className="rounded-full px-3 py-1.5 font-medium text-ink-muted"
               >
                 Hủy
@@ -696,7 +704,7 @@ export function MemoriesPreview() {
             </div>
           </div>
         </form>
-      )}
+      </BottomSheet>
 
       {/* Clean 3-tab underline bar */}
       <div
@@ -761,7 +769,7 @@ export function MemoriesPreview() {
             <div className="photo-scrim absolute inset-0" />
 
             <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 rounded-full bg-black/38 py-1 pl-1 pr-3 text-white backdrop-blur-md">
+              <div className="flex items-center gap-2 rounded-full bg-black/28 py-1 pl-1 pr-3 text-white backdrop-blur-md">
                 <span className="relative h-6 w-6 overflow-hidden rounded-full border border-white/40">
                   <Image
                     src={activeMemory.authorAvatar}
@@ -776,7 +784,7 @@ export function MemoriesPreview() {
                 </span>
               </div>
 
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/38 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/28 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                 {activeMemory.isPrivate ? (
                   <>
                     <Lock className="h-3 w-3" />
@@ -795,7 +803,7 @@ export function MemoriesPreview() {
               type="button"
               onClick={goPrev}
               aria-label="Khoảnh khắc trước"
-              className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition-colors hover:bg-black/50"
+              className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/28 text-white backdrop-blur-md transition-colors hover:bg-black/48"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -803,16 +811,16 @@ export function MemoriesPreview() {
               type="button"
               onClick={goNext}
               aria-label="Khoảnh khắc tiếp theo"
-              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition-colors hover:bg-black/50"
+              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/28 text-white backdrop-blur-md transition-colors hover:bg-black/48"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
 
-            <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-black/42 px-4 py-3 text-white backdrop-blur-md">
-              <h2 className="font-serif text-[17px] font-semibold leading-snug">
+            <div className="absolute inset-x-5 bottom-5 text-white">
+              <h2 className="font-serif text-[19px] font-semibold leading-snug">
                 {activeMemory.title}
               </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-white/88">
+              <p className="mt-1 text-xs leading-relaxed text-white/85">
                 {activeMemory.content}
               </p>
             </div>
@@ -960,7 +968,7 @@ export function MemoriesPreview() {
                 <div
                   role="dialog"
                   aria-label={`Ảnh tại ${lightboxPlace.name}`}
-                  className="paper-card mt-3 overflow-hidden rounded-[24px]"
+                  className="mt-3 overflow-hidden rounded-[24px] border border-paper-border bg-paper-surface"
                 >
                   <div className="relative aspect-[16/10] w-full bg-paper-soft">
                     <Image
@@ -1034,7 +1042,11 @@ export function MemoriesPreview() {
             </div>
             <button
               type="button"
-              onClick={() => setShowAddPlace((v) => !v)}
+              onClick={() => {
+                setLightboxPlaceId(null);
+                setPlaceFormError(null);
+                setShowAddPlace(true);
+              }}
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-accent-hover"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -1042,16 +1054,20 @@ export function MemoriesPreview() {
             </button>
           </div>
 
-          {/* Inline Add Visited Place + Photo Form */}
-          {showAddPlace && (
+          {/* Bottom Sheet Add Visited Place + Photo Form */}
+          <BottomSheet
+            open={showAddPlace}
+            onClose={() => {
+              setShowAddPlace(false);
+              setPlaceFormError(null);
+            }}
+            title="Ghim địa điểm mới"
+          >
             <form
               noValidate
               onSubmit={handleSaveNewPlace}
-              className="paper-card space-y-3 rounded-[22px] p-4"
+              className="space-y-3 text-xs"
             >
-              <p className="font-serif text-sm font-semibold text-ink-primary">
-                Thêm quán / chỗ đã chụp ảnh
-              </p>
               <div className="grid grid-cols-3 gap-2">
                 <input
                   type="text"
@@ -1061,7 +1077,7 @@ export function MemoriesPreview() {
                     if (placeFormError) setPlaceFormError(null);
                   }}
                   placeholder="Tên quán hoặc chỗ chơi"
-                  className="col-span-2 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+                  className="col-span-2 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
                 />
                 <select
                   aria-label="Loại địa điểm"
@@ -1083,14 +1099,14 @@ export function MemoriesPreview() {
                 value={newPlaceAddress}
                 onChange={(e) => setNewPlaceAddress(e.target.value)}
                 placeholder="Địa chỉ hoặc khu vực (vd: Hồ Tây, Hà Nội)"
-                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
               <input
                 type="text"
                 value={newPlaceNote}
                 onChange={(e) => setNewPlaceNote(e.target.value)}
                 placeholder="Cảm nhận nhỏ về chỗ này..."
-                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-paper-border-strong bg-paper-bg px-3 py-1.5 text-xs font-medium text-ink-primary">
                 <Camera className="h-3.5 w-3.5 text-accent" />
@@ -1107,10 +1123,13 @@ export function MemoriesPreview() {
                   {placeFormError}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowAddPlace(false)}
+                  onClick={() => {
+                    setShowAddPlace(false);
+                    setPlaceFormError(null);
+                  }}
                   className="rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary"
                 >
                   Hủy
@@ -1124,7 +1143,7 @@ export function MemoriesPreview() {
                 </button>
               </div>
             </form>
-          )}
+          </BottomSheet>
 
           {/* Visited Places List with Photo Thumbnails */}
           {filteredPlaces.length === 0 ? (

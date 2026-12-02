@@ -11,7 +11,15 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(
       page.getByRole("heading", { name: "318 ngày bên nhau" })
     ).toBeVisible();
+    await page.getByRole("button", { name: "Tùy chỉnh ảnh bìa và ngày yêu" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tùy chỉnh trang bìa" })
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Đổi ảnh bìa" })).toBeVisible();
+    await page.getByRole("button", { name: "Đóng" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tùy chỉnh trang bìa" })
+    ).toBeHidden();
 
     // 1. Quick "Gửi nhớ bạn" pulse on Home
     await page.getByRole("button", { name: "Gửi tín hiệu đang nhớ bạn" }).click();
@@ -160,7 +168,7 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       ["Hoàng hôn", "sunset"],
       ["Oải hương", "twilight"],
       ["Rượu vang", "burgundy"],
-      ["Hồng dâu", "rosewater"],
+      ["Giấy ấm", "rosewater"],
     ] as const) {
       await paletteGroup.getByRole("radio", { name: label }).click();
       await expect(page.locator("html")).toHaveAttribute(

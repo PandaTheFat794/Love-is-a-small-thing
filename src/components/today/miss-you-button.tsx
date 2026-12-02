@@ -110,21 +110,23 @@ export function MissYouButton() {
   };
 
   return (
-    <section className="paper-card relative flex items-center justify-between gap-3 rounded-[22px] px-4 py-3.5">
+    <section className="relative flex items-center justify-between gap-3 rounded-[20px] border border-paper-border bg-paper-surface px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-          <Heart className="h-5 w-5 fill-current" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <Heart className="h-4 w-4 fill-current" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink-primary">
+          <p className="text-[13.5px] font-semibold text-ink-primary">
             {isLiveCloud ? "Đang nhớ người ấy" : "Đang nhớ Minh Anh"}
           </p>
-          <p className="truncate text-xs text-ink-muted">
+          <p className="tabular-nums truncate text-xs text-ink-muted">
             {justSent
               ? isLiveCloud
                 ? "Đã gửi nỗi nhớ tới người ấy!"
                 : "Đã gửi nỗi nhớ tới Minh Anh!"
-              : `Đã gửi ${sentCount} lần hôm nay · Nhấn để gửi ôm`}
+              : sentCount > 0
+                ? `${sentCount} lần hôm nay`
+                : "Chạm để gửi một cái ôm"}
           </p>
         </div>
       </div>
@@ -144,10 +146,9 @@ export function MissYouButton() {
           type="button"
           onClick={() => void handlePress()}
           aria-label="Gửi tín hiệu đang nhớ bạn"
-          className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-6px_rgba(225,29,72,0.55)] transition-transform active:scale-95 hover:bg-accent-hover"
+          className="inline-flex min-h-[38px] items-center rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-95 hover:bg-accent-hover"
         >
-          <Heart className="h-3.5 w-3.5 fill-current" />
-          <span>Gửi nhớ bạn</span>
+          Gửi ôm
         </button>
       </div>
     </section>

@@ -8,14 +8,17 @@ import {
   AlertTriangle,
   Camera,
   Check,
+  Coffee,
   Copy,
   Eye,
   HeartHandshake,
   Lock,
   Pencil,
   Plus,
+  Ruler,
   Trash2,
 } from "lucide-react";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import {
   createPartnerNote,
@@ -454,11 +457,11 @@ export function HandbookPreview() {
         <h1 className="font-serif text-[26px] font-semibold tracking-[-0.02em] text-ink-primary">
           {t("handbook.title")}
         </h1>
-        {activeTab === "mine" && !editingMine && (
+        {activeTab === "mine" && (
           <button
             type="button"
             onClick={openEditMine}
-            className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-white px-3.5 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3.5 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent hover:text-accent"
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>Chỉnh sửa</span>
@@ -530,12 +533,19 @@ export function HandbookPreview() {
         </div>
       )}
 
-      {/* Layer 1: Edit Own Handbook Form */}
-      {activeTab === "mine" && editingMine && (
+      {/* Layer 1: Edit Own Handbook Bottom Sheet */}
+      <BottomSheet
+        open={activeTab === "mine" && editingMine}
+        onClose={() => {
+          setEditingMine(false);
+          setMineFormError(null);
+        }}
+        title="Chỉnh sửa hồ sơ"
+      >
         <form
           noValidate
           onSubmit={handleSaveMine}
-          className="paper-card rounded-[24px] p-4 space-y-3 text-xs"
+          className="space-y-3 text-xs"
         >
           <div className="grid grid-cols-2 gap-2.5">
             <label className="space-y-1">
@@ -726,10 +736,10 @@ export function HandbookPreview() {
             </button>
           </div>
         </form>
-      )}
+      </BottomSheet>
 
-      {/* Layer 1 Profile Ledger View */}
-      {currentProfile && !(activeTab === "mine" && editingMine) && (
+      {/* Layer 1 Profile Quick-Scan & Quiet Ledger View */}
+      {currentProfile && (
         <>
           {/* Identity Row with Personal Portrait Avatar */}
           <div className="flex items-center justify-between gap-3">
@@ -788,18 +798,49 @@ export function HandbookPreview() {
             </p>
           </div>
 
-          {/* Flat Hairline Ledger */}
-          <dl className="divide-y divide-paper-border border-y border-paper-border text-sm">
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Số đo</dt>
-              <dd className="tabular-nums col-span-2 space-y-1 text-ink-primary">
-                <div className="flex items-center gap-5 font-medium">
-                  <span>Cao {currentProfile.height || "—"}</span>
-                  <span>Nặng {currentProfile.weight || "—"}</span>
+          {/* 2-Column 1-Second Quick-Scan Bento Grid */}
+          <div className="grid grid-cols-2 gap-3">
+            <article className="space-y-2 rounded-[20px] border border-paper-border bg-paper-surface p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <Coffee className="h-3.5 w-3.5 text-accent" />
+                <span>Nước tủ</span>
+              </div>
+              {currentProfile.drinks.length > 0 ? (
+                <div className="space-y-2">
+                  {currentProfile.drinks.map((d) => (
+                    <div key={d.name}>
+                      <p className="text-sm font-semibold leading-snug text-ink-primary">
+                        {d.name}
+                      </p>
+                      {d.detail && (
+                        <p className="text-xs leading-snug text-ink-muted">
+                          {d.detail}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary">
+              ) : (
+                <p className="text-xs text-ink-muted">Chưa cập nhật</p>
+              )}
+            </article>
+
+            <article className="space-y-2 rounded-[20px] border border-paper-border bg-paper-surface p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <Ruler className="h-3.5 w-3.5 text-accent" />
+                <span>Số đo</span>
+              </div>
+              <div className="tabular-nums space-y-2">
+                <div className="text-sm font-semibold leading-snug text-ink-primary">
+                  <p>Cao {currentProfile.height || "—"}</p>
+                  <p>Nặng {currentProfile.weight || "—"}</p>
+                </div>
+                <div className="flex flex-wrap gap-1">
                   {currentProfile.sizes.map((s) => (
-                    <span key={s.label}>
+                    <span
+                      key={s.label}
+                      className="rounded-full bg-paper-soft px-2 py-0.5 text-[11px] text-ink-secondary"
+                    >
                       {s.label}{" "}
                       <strong className="font-semibold text-ink-primary">
                         {s.value || "—"}
@@ -807,62 +848,55 @@ export function HandbookPreview() {
                     </span>
                   ))}
                 </div>
-              </dd>
-            </div>
+              </div>
+            </article>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Nước tủ</dt>
-              <dd className="col-span-2 space-y-2">
-                {currentProfile.drinks.length > 0 ? (
-                  currentProfile.drinks.map((d) => (
-                    <div key={d.name}>
-                      <p className="font-medium text-ink-primary">{d.name}</p>
-                      {d.detail && (
-                        <p className="text-xs text-ink-muted">{d.detail}</p>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-ink-muted">Chưa cập nhật</p>
-                )}
-              </dd>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Món thích</dt>
-              <dd className="col-span-2 leading-relaxed text-ink-primary">
+          {/* Quiet Editorial Hairline Rows */}
+          <dl className="divide-y divide-paper-border/80 border-y border-paper-border/80">
+            <div className="space-y-1 py-3.5">
+              <dt className="text-[11px] font-medium text-ink-muted">
+                Món thích
+              </dt>
+              <dd className="text-sm leading-relaxed text-ink-primary">
                 {currentProfile.foods || "Chưa cập nhật"}
               </dd>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Không thích</dt>
-              <dd className="col-span-2 leading-relaxed text-ink-secondary">
+            <div className="space-y-1 py-3.5">
+              <dt className="text-[11px] font-medium text-ink-muted">
+                Không thích
+              </dt>
+              <dd className="text-sm leading-relaxed text-ink-secondary">
                 {currentProfile.dislikes || "Chưa cập nhật"}
               </dd>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Sở thích</dt>
-              <dd className="col-span-2 leading-relaxed text-ink-primary">
+            <div className="space-y-1 py-3.5">
+              <dt className="text-[11px] font-medium text-ink-muted">
+                Sở thích
+              </dt>
+              <dd className="text-sm leading-relaxed text-ink-primary">
                 {currentProfile.hobbies || "Chưa cập nhật"}
               </dd>
             </div>
 
             {currentProfile.customFields.map((cf) => (
-              <div key={cf.label} className="grid grid-cols-3 gap-2 py-3.5">
-                <dt className="text-xs font-medium text-ink-muted">
+              <div key={cf.label} className="space-y-1 py-3.5">
+                <dt className="text-[11px] font-medium text-ink-muted">
                   {cf.label}
                 </dt>
-                <dd className="col-span-2 leading-relaxed text-ink-primary">
+                <dd className="text-sm leading-relaxed text-ink-primary">
                   {cf.value}
                 </dd>
               </div>
             ))}
 
-            <div className="grid grid-cols-3 gap-2 py-3.5">
-              <dt className="text-xs font-medium text-ink-muted">Địa chỉ</dt>
-              <dd className="col-span-2 space-y-3">
+            <div className="space-y-2.5 py-3.5">
+              <dt className="text-[11px] font-medium text-ink-muted">
+                Địa chỉ
+              </dt>
+              <dd className="space-y-3">
                 {currentProfile.addresses.length > 0 ? (
                   currentProfile.addresses.map((addr) => {
                     const isCopied = copiedId === addr.id;
@@ -931,11 +965,18 @@ export function HandbookPreview() {
             </button>
           </div>
 
-          {showNoteForm && (
+          <BottomSheet
+            open={showNoteForm}
+            onClose={() => {
+              setShowNoteForm(false);
+              setNoteFormError(null);
+            }}
+            title="Thêm ghi chú nhỏ"
+          >
             <form
               noValidate
               onSubmit={handleCreateNote}
-              className="paper-card rounded-[20px] p-4 space-y-3 text-xs"
+              className="space-y-3 text-xs"
             >
               <div className="flex flex-wrap gap-1.5">
                 {NOTE_CATEGORIES.map((cat) => (
@@ -963,7 +1004,7 @@ export function HandbookPreview() {
                   if (noteFormError) setNoteFormError(null);
                 }}
                 placeholder="Tiêu đề (vd: Cỡ nhẫn ngón áp út)"
-                className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
 
               <textarea
@@ -975,7 +1016,7 @@ export function HandbookPreview() {
                   if (noteFormError) setNoteFormError(null);
                 }}
                 placeholder="Ghi chú chi tiết về người ấy..."
-                className="w-full rounded-xl border border-paper-border bg-white px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
               />
 
               {noteFormError && (
@@ -984,13 +1025,13 @@ export function HandbookPreview() {
                 </p>
               )}
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={noteSecret}
                   onClick={() => setNoteSecret((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-white px-3 py-1.5 font-medium text-ink-primary"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-1.5 font-medium text-ink-primary"
                 >
                   {noteSecret ? (
                     <>
@@ -1014,7 +1055,7 @@ export function HandbookPreview() {
                 </button>
               </div>
             </form>
-          )}
+          </BottomSheet>
 
           <div className="divide-y divide-paper-border border-y border-paper-border">
             {notes.length === 0 ? (

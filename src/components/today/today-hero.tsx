@@ -4,7 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { CalendarHeart, Camera, RotateCcw, UserPlus } from "lucide-react";
+import {
+  Camera,
+  ChevronRight,
+  MoreHorizontal,
+  RotateCcw,
+  UserPlus,
+} from "lucide-react";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { calculateLoveDays } from "@/lib/date-planner/milestones";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import {
@@ -25,7 +32,7 @@ export function TodayHero() {
   const [coverSrc, setCoverSrc] = useState<string>(DEFAULT_COVER);
   const [anniversaryDate, setAnniversaryDate] = useState<string | null>(null);
 
-  const [editingDate, setEditingDate] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [draftDate, setDraftDate] = useState("");
   const [dateError, setDateError] = useState<string | null>(null);
   const [savingDate, setSavingDate] = useState(false);
@@ -89,6 +96,7 @@ export function TodayHero() {
       } else {
         window.localStorage.setItem(COVER_STORAGE_KEY, dataUrl);
       }
+      setSheetOpen(false);
     } catch {
       // Ignore invalid image files
     } finally {
@@ -126,7 +134,7 @@ export function TodayHero() {
       } else {
         window.localStorage.setItem(ANNIVERSARY_STORAGE_KEY, draftDate);
       }
-      setEditingDate(false);
+      setSheetOpen(false);
     } finally {
       setSavingDate(false);
     }
@@ -146,8 +154,8 @@ export function TodayHero() {
     : "Còn 47 ngày tới kỷ niệm 1 năm";
 
   return (
-    <div className="space-y-3">
-      <section className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-ink-primary shadow-[0_20px_44px_-24px_rgba(22,17,19,0.55)]">
+    <>
+      <section className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-ink-primary shadow-[0_20px_44px_-26px_rgba(28,25,23,0.42)]">
         <Image
           src={coverSrc}
           alt="Hoàng hôn bên nhau ven hồ"
@@ -167,120 +175,121 @@ export function TodayHero() {
           className="hidden"
         />
 
-        {/* Top bar over photo */}
+        {/* Quiet top bar over photo */}
         <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
-          <span className="truncate rounded-full bg-black/32 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-            {coupleLabel}
+          <span className="tabular-nums truncate rounded-full bg-black/28 px-3 py-1.5 text-[11.5px] font-medium text-white/95 backdrop-blur-md">
+            {coupleLabel} · {displayBadge}
           </span>
 
-          <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDraftDate(anniversaryDate ?? "");
+              setDateError(null);
+              setSheetOpen(true);
+            }}
+            aria-label="Tùy chỉnh ảnh bìa và ngày yêu"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/28 text-white backdrop-blur-md transition-colors hover:bg-black/45"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Bottom editorial typography */}
+        <div className="absolute inset-x-6 bottom-6 text-white">
+          <h1 className="serif-tight font-serif text-white">
+            <span className="tabular-nums block text-[58px] font-medium leading-[0.95]">
+              {displayDays}
+            </span>
+            <span className="mt-1.5 block text-[20px] font-normal text-white/92">
+              ngày bên nhau
+            </span>
+          </h1>
+          <p className="mt-1.5 text-[13px] text-white/78">
+            {displayMilestone}
+          </p>
+        </div>
+      </section>
+
+      <BottomSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Tùy chỉnh trang bìa"
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex w-full items-center justify-between rounded-2xl border border-paper-border bg-paper-bg/70 px-4 py-3 text-sm font-medium text-ink-primary transition-colors hover:bg-paper-soft"
+            >
+              <span className="flex items-center gap-2.5">
+                <Camera className="h-4 w-4 text-accent" />
+                <span>Đổi ảnh bìa</span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-ink-muted" />
+            </button>
+
             {isCustom && (
               <button
                 type="button"
                 onClick={() => void handleReset()}
-                aria-label="Khôi phục ảnh mặc định"
-                className="inline-flex items-center gap-1 rounded-full bg-black/32 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md transition-colors hover:bg-black/50"
+                className="flex w-full items-center gap-2.5 rounded-2xl border border-paper-border px-4 py-3 text-sm font-medium text-ink-secondary transition-colors hover:bg-paper-soft hover:text-ink-primary"
               >
-                <RotateCcw className="h-3 w-3" />
-                <span>Mặc định</span>
+                <RotateCcw className="h-4 w-4" />
+                <span>Khôi phục ảnh mặc định</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              aria-label="Đổi ảnh bìa"
-              className="inline-flex items-center gap-1 rounded-full bg-black/32 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/50"
-            >
-              <Camera className="h-3 w-3" />
-              <span>Đổi ảnh</span>
-            </button>
-            <span className="tabular-nums rounded-full bg-black/32 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md">
-              {displayBadge}
-            </span>
           </div>
-        </div>
 
-        {/* Bottom hero count + direct actions */}
-        <div className="absolute inset-x-5 bottom-5 space-y-3.5 text-white">
-          <div className="space-y-1">
-            <h1 className="serif-tight font-serif text-white">
-              <span className="block text-[54px] font-semibold leading-none">
-                {displayDays}
+          <form
+            noValidate
+            onSubmit={handleSaveAnniversary}
+            className="space-y-2 border-t border-paper-border pt-4"
+          >
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-ink-secondary">
+                Ngày bắt đầu bên nhau
               </span>
-              <span className="mt-1 block text-[22px] font-medium text-white/95">
-                ngày bên nhau
-              </span>
-            </h1>
-            <p className="text-xs text-white/82">{displayMilestone}</p>
-          </div>
+              <div className="flex gap-2">
+                <input
+                  type="date"
+                  value={draftDate}
+                  onChange={(e) => {
+                    setDraftDate(e.target.value);
+                    if (dateError) setDateError(null);
+                  }}
+                  className="tabular-nums min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+                />
+                <button
+                  type="submit"
+                  disabled={savingDate}
+                  className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  {savingDate ? "Đang lưu..." : "Lưu ngày"}
+                </button>
+              </div>
+            </label>
+            {dateError && (
+              <p role="alert" className="text-xs font-medium text-accent">
+                {dateError}
+              </p>
+            )}
+          </form>
 
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/settings"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-ink-primary transition-transform hover:-translate-y-0.5"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-accent" />
-              <span>Mời người ấy</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setDraftDate(anniversaryDate ?? "");
-                setDateError(null);
-                setEditingDate((v) => !v);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-4 py-2.5 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/25"
-            >
-              <CalendarHeart className="h-3.5 w-3.5" />
-              <span>Đổi ngày yêu</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {editingDate && (
-        <form
-          noValidate
-          onSubmit={handleSaveAnniversary}
-          className="paper-card rounded-[20px] p-3.5 space-y-2.5 text-xs"
-        >
-          <label className="block space-y-1">
-            <span className="font-medium text-ink-secondary">
-              Chọn ngày bắt đầu bên nhau
+          <Link
+            href="/settings"
+            onClick={() => setSheetOpen(false)}
+            className="flex items-center justify-between rounded-2xl border border-paper-border bg-paper-bg/70 px-4 py-3 text-sm font-medium text-ink-primary transition-colors hover:bg-paper-soft"
+          >
+            <span className="flex items-center gap-2.5">
+              <UserPlus className="h-4 w-4 text-accent" />
+              <span>Mời người ấy vào không gian</span>
             </span>
-            <div className="flex gap-2">
-              <input
-                type="date"
-                value={draftDate}
-                onChange={(e) => {
-                  setDraftDate(e.target.value);
-                  if (dateError) setDateError(null);
-                }}
-                className="tabular-nums min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-white px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
-              />
-              <button
-                type="button"
-                onClick={() => setEditingDate(false)}
-                className="rounded-full px-3 py-2 font-medium text-ink-muted"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={savingDate}
-                className="rounded-full bg-accent px-4 py-2 font-semibold text-white disabled:opacity-60"
-              >
-                {savingDate ? "Đang lưu..." : "Lưu ngày"}
-              </button>
-            </div>
-          </label>
-          {dateError && (
-            <p role="alert" className="font-medium text-accent">
-              {dateError}
-            </p>
-          )}
-        </form>
-      )}
-    </div>
+            <ChevronRight className="h-4 w-4 text-ink-muted" />
+          </Link>
+        </div>
+      </BottomSheet>
+    </>
   );
 }

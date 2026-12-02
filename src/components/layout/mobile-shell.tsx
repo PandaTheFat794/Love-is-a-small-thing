@@ -34,12 +34,8 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="desk-surface min-h-dvh text-ink-primary sm:py-4">
       <div className="paper-sheet relative mx-auto flex min-h-dvh w-full max-w-md flex-col border-paper-border sm:min-h-[calc(100dvh-2rem)] sm:overflow-hidden sm:rounded-[32px] sm:border sm:shadow-[0_24px_60px_-28px_rgba(35,16,24,0.24)]">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-paper-border/80 bg-paper-bg/88 px-5 py-3.5 backdrop-blur-md">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-accent"
-            />
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-paper-border/60 bg-paper-bg/85 px-5 py-3 backdrop-blur-md">
+          <Link href="/" className="inline-flex items-center">
             <span className="font-serif text-[18px] font-semibold tracking-[-0.02em] text-ink-primary">
               {t("app.name")}
             </span>
@@ -48,7 +44,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/settings"
             aria-label={t("nav.settings")}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
               pathname === "/settings"
                 ? "text-accent"
                 : "text-ink-secondary hover:bg-paper-soft hover:text-ink-primary"
@@ -61,7 +57,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         <ThemeSync />
         <PinLockGate />
 
-        <main className="flex-1 px-5 pb-28 pt-5">
+        <main className="flex-1 px-5 pb-24 pt-3">
           <div key={pathname} className="page-enter">
             {children}
           </div>
@@ -69,7 +65,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
 
         <nav
           aria-label="Điều hướng chính"
-          className="pb-safe fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-paper-border bg-white/92 px-2 pt-2 backdrop-blur-xl sm:bottom-4 sm:rounded-b-[32px] sm:border-x sm:border-b"
+          className="pb-safe fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-paper-border/80 bg-paper-surface/92 px-2 pt-1.5 backdrop-blur-xl sm:bottom-4 sm:rounded-b-[32px] sm:border-x sm:border-b"
         >
           <ul className="grid grid-cols-5 gap-0.5">
             {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
@@ -82,7 +78,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
                 <li key={href}>
                   <Link
                     href={href}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10.5px] transition-colors ${
+                    className={`relative flex min-h-[44px] flex-col items-center justify-center gap-1 py-1.5 text-[10.5px] transition-colors ${
                       isActive
                         ? "font-semibold text-accent"
                         : "font-medium text-ink-muted hover:text-ink-primary"
@@ -90,7 +86,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
                   >
                     <Icon
                       className="h-[19px] w-[19px]"
-                      strokeWidth={isActive ? 2.25 : 1.7}
+                      strokeWidth={isActive ? 2.1 : 1.6}
                     />
                     <span className="whitespace-nowrap">{t(labelKey)}</span>
                   </Link>
