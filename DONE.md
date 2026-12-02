@@ -84,3 +84,12 @@
   - `npm run lint` → PASS (`eslint .`)
   - `npm test` → PASS (`Test Files 5 passed (5)`, `Tests 19 passed (19)`)
   - `npm run test:e2e` → PASS (`2 passed (24.8s)` trên `mobile-chrome` `390×844`)
+
+## 2026-12-03 — Slice 3: Kỷ niệm Locket, Bản đồ ghim ảnh, Nhắn tin (`/chat`) realtime & nút "Đang nhớ bạn" nối Cloud Firestore
+- Tạo CRUD Firestore & kiểm tra cô lập `isPrivate` cho Kỷ niệm + địa điểm ghim ảnh (`src/lib/firebase/memories.ts`) và nhắn tin realtime `onSnapshot` + đếm *"Đang nhớ bạn"* theo ngày (`src/lib/firebase/chat.ts`).
+- Cập nhật `firestore.rules` (khóa `isPrivate`, `authorId`, `senderId`), mở rộng gộp dữ liệu `solo -> active` trong `src/lib/firebase/pairing.ts`, và nối UI thật cho `/memories` (thêm **Đăng ảnh**, react, comment, Lưu chỗ), `/chat` và nút **Gửi nhớ bạn** trên `/`.
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 6 passed (6)`, `Tests 23 passed (23)` — gồm `tests/unit/slice3-memories-chat.test.ts`)
+  - `npm run test:e2e` → PASS (`2 passed (23.4s)` trên `mobile-chrome` `390×844`)

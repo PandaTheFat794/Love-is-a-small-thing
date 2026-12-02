@@ -47,6 +47,16 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await page.getByRole("button", { name: "Khoảnh khắc tiếp theo" }).click();
     await expect(page.getByText("2 / 3")).toBeVisible();
 
+    await page.getByRole("button", { name: "Đăng ảnh" }).click();
+    await page
+      .getByPlaceholder("Tiêu đề khoảnh khắc (vd: Cà phê chiều mưa)")
+      .fill("Cà phê chiều mưa");
+    await page.getByRole("button", { name: "Đăng kỷ niệm" }).click();
+    await expect(page.getByText("1 / 4")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Cà phê chiều mưa" })
+    ).toBeVisible();
+
     await page.getByRole("tab", { name: "Thư viện" }).click();
     await expect(page.getByText("Hoàng hôn hôm mưa vừa tạnh")).toBeVisible();
 

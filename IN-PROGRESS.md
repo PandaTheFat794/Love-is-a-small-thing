@@ -1,10 +1,10 @@
 # IN-PROGRESS.md
 
 ## Bước kế tiếp ngay sau đây
-- Triển khai **Slice 3** trên nhánh mới từ `develop`: nối **Kỷ niệm (`/memories`: Lướt kiểu Locket + cảm xúc/bình luận + Thư viện + Bản đồ ghim ảnh)** và **Nhắn tin cặp đôi (`/chat`)** với Cloud Firestore + Cloudflare R2 Private (hoặc fallback nén ảnh nếu chưa gắn R2).
+- Triển khai **Slice 4** trên nhánh mới từ `develop`: nối **Lịch hẹn hò (`/dates`: tạo lịch hẹn `+ Lên lịch`, áp dụng gợi ý địa điểm/thời tiết, Bucket List, Mốc nhớ, xuất `.ics`)** và **Trang chủ (`/`: đổi ảnh bìa & ngày kỷ niệm)** với Cloud Firestore.
 
 ## Quyết định đang treo
-- Chưa gắn Cloudflare R2 và Resend (sẽ cấu hình ở Slice 3–4); nhớ copy nội dung `firestore.rules` vào **Firebase Console → Firestore → Rules** trước khi đưa cho người dùng thật.
+- Nhớ copy nội dung `firestore.rules` (đã cập nhật thêm `memories`, `visited_places`, `messages`) vào **Firebase Console → Firestore → Rules → Publish** trước khi chia sẻ cho người dùng thật; Cloudflare R2 và Resend gắn sau khi cần lưu ảnh gốc dung lượng lớn hoặc gửi email nhắc tự động.
 
 ## Trở ngại hiện tại
 - Không có trở ngại kỹ thuật chặn Slice 2; `.env.local` đã nối sẵn Firebase project `love-is-a-small-thing`.

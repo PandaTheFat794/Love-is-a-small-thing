@@ -178,10 +178,14 @@ export async function joinFirebaseCoupleWithMerge(
     throw new Error("Mã mời phải gồm đúng 6 ký tự chữ hoặc số.");
   }
 
-  // Pre-load joining user's solo handbook & notes (Firestore tx cannot run collection queries)
+  // Pre-load joining user's solo data (Firestore tx cannot run collection queries)
   const myExistingSpace = await getUserSpace(uid);
   let oldHandbookData: Record<string, unknown> | null = null;
-  let oldNotes: { id: string; data: Record<string, unknown> }[] = [];
+  const soloSubDocs: {
+    sub: string;
+    id: string;
+    data: Record<string, unknown>;
+  }[] = [];
 
   if (myExistingSpace && myExistingSpace.coupleStatus === "solo") {
     const oldHbSnap = await getDoc(
@@ -190,16 +194,28 @@ export async function joinFirebaseCoupleWithMerge(
     if (oldHbSnap.exists()) {
       oldHandbookData = oldHbSnap.data() as Record<string, unknown>;
     }
-    const oldNotesSnap = await getDocs(
-      query(
-        collection(db, "couples", myExistingSpace.coupleId, "partner_notes"),
-        where("authorId", "==", uid)
-      )
-    );
-    oldNotes = oldNotesSnap.docs.map((d) => ({
-      id: d.id,
-      data: d.data() as Record<string, unknown>,
-    }));
+    const subConfigs = [
+      { sub: "partner_notes", ownerField: "authorId" },
+      { sub: "memories", ownerField: "authorId" },
+      { sub: "visited_places", ownerField: "createdBy" },
+      { sub: "messages", ownerField: "senderId" },
+    ] as const;
+
+    for (const cfg of subConfigs) {
+      const snap = await getDocs(
+        query(
+          collection(db, "couples", myExistingSpace.coupleId, cfg.sub),
+          where(cfg.ownerField, "==", uid)
+        )
+      );
+      for (const d of snap.docs) {
+        soloSubDocs.push({
+          sub: cfg.sub,
+          id: d.id,
+          data: d.data() as Record<string, unknown>,
+        });
+      }
+    }
   }
 
   try {
@@ -277,13 +293,13 @@ export async function joinFirebaseCoupleWithMerge(
               );
               tx.delete(doc(db, "couples", currentCoupleId, "handbooks", uid));
             }
-            for (const note of oldNotes) {
+            for (const item of soloSubDocs) {
               tx.set(
-                doc(db, "couples", targetCoupleRef.id, "partner_notes", note.id),
-                note.data
+                doc(db, "couples", targetCoupleRef.id, item.sub, item.id),
+                item.data
               );
               tx.delete(
-                doc(db, "couples", currentCoupleId, "partner_notes", note.id)
+                doc(db, "couples", currentCoupleId, item.sub, item.id)
               );
             }
             tx.delete(currentCoupleRef);

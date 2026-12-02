@@ -30,17 +30,17 @@
 - [x] UI & CRUD *"Ghi chú nhỏ về người ấy"* với phân loại + công tắc Bí mật/Chia sẻ (`isSecret`) + xóa ghi chú
 - [x] Impact Sync & Test: di chuyển `handbooks` + `partner_notes` khi ghép đôi `solo -> active` (`src/lib/firebase/pairing.ts`) + unit test cô lập `isSecret` (`tests/unit/slice2-handbook.test.ts`) + E2E Playwright (`tests/e2e/navigation.spec.ts`)
 
-## P0 — Slice 3: Trụ cột 2 — Timeline Kỷ niệm (Nhật ký + Ảnh R2 Private)
-- [ ] Migration DB + RLS: `memories`, `memory_photos`, `memory_reactions`, `memory_comments`
-- [ ] Tích hợp Cloudflare R2: `POST /api/uploads/presign` (validate MIME/size/max 6 ảnh) + Signed GET URL ngắn hạn kiểm tra quyền đọc `memory`
-- [ ] Utility nén ảnh client-side sang WebP (max 1600px, chất lượng mục tiêu ~200–350KB) + thanh tiến trình upload
-- [ ] UI Tab Kỷ niệm: Chế độ **Lướt kiểu Locket** (thả react cảm xúc & bình luận trực tiếp), **Thư viện ảnh (Photo Grid)** và **Bản đồ ghim ảnh địa điểm đã đi** (Leaflet interactive photo pins + bấm vào xem ảnh & chỉ đường Google Maps)
-- [ ] Test xác minh RLS + quyền truy cập ảnh R2 của bài `is_private = true`
+## P0 — Slice 3: Trụ cột 2 — Timeline Kỷ niệm, Bản đồ ghim ảnh & Nhắn tin (DONE — bản Firestore nén client)
+- [x] Schema Firestore + Security Rules: `couples/{cid}/memories/{id}`, `couples/{cid}/visited_places/{id}`, `couples/{cid}/messages/{id}` (`firestore.rules`, `src/lib/firebase/memories.ts`, `src/lib/firebase/chat.ts`)
+- [ ] Tích hợp Cloudflare R2 (tùy chọn nâng cấp dung lượng ảnh lớn): `POST /api/uploads/presign` + Signed GET URL
+- [x] Nén ảnh client-side (`fileToCompressedDataUrl`, `720px / 0.78`, giới hạn Zod `<= 260 KB`) lưu trực tiếp Firestore không cần trả phí Storage
+- [x] UI Tab Kỷ niệm (`/memories`): **Đăng ảnh**, **Lướt kiểu Locket** (react emoji & bình luận trực tiếp), **Thư viện ảnh**, và **Bản đồ ghim ảnh (Leaflet + OpenStreetMap + Lưu chỗ)**
+- [x] Impact Sync & Test: di chuyển `memories`, `visited_places`, `messages` khi ghép đôi `solo -> active` (`src/lib/firebase/pairing.ts`) + unit test cô lập `isPrivate` & `countMissYouToday` (`tests/unit/slice3-memories-chat.test.ts`) + Playwright E2E
 
 ## P0 — Slice 4: Trụ cột 3 — Lịch hẹn hò, Bucket List, Đếm ngày & Nhắc lịch
-- [ ] Migration DB + RLS: `date_plans`, `bucket_list_items`, `milestones`, `email_notification_logs`
-- [ ] UI Tab Hôm nay (Dashboard): Đếm ngày bên nhau + đổi ảnh bìa cá nhân (`cover_key`), nút nhấn nhanh **"Đang nhớ bạn"**, thẻ mốc kỷ niệm sắp tới, buổi hẹn kế tiếp, ghi chú nhỏ gần đây
-- [ ] Module **Nhắn tin cặp đôi (`/chat`)**: Migration `couple_messages` + RLS, gửi tin chữ/ảnh/thẻ *"Đang nhớ bạn"* đồng bộ từ Trang chủ
+- [ ] Schema Firestore + Rules: `date_plans`, `bucket_list_items`, `milestones`
+- [ ] UI Tab Hôm nay (Dashboard): Đếm ngày bên nhau + đổi ảnh bìa cá nhân lưu Firestore, [x] nút nhấn nhanh **"Đang nhớ bạn"** đồng bộ Firestore (`src/components/today/miss-you-button.tsx`)
+- [x] Module **Nhắn tin cặp đôi (`/chat`)**: đồng bộ realtime `onSnapshot` trên Firestore, gửi tin chữ/ảnh/thẻ *"Đang nhớ bạn"* đồng bộ từ Trang chủ (`src/components/chat/chat-preview.tsx`)
 - [ ] UI & CRUD Lịch hẹn hò: nút **"+ Lên lịch"** + tạo/sửa buổi hẹn (ngày giờ, thành phố, link Google Maps, lịch trình theo giờ, checklist chuẩn bị, trạng thái) + nút 1 chạm **"Lưu thành Kỷ niệm"**
 - [x] Engine gợi ý địa điểm + lịch trình hẹn hò theo thời tiết & Sổ tay (tránh dị ứng, hợp gu ăn uống/sở thích) + API dự báo thời tiết ngày hẹn (`GET /api/weather` qua Open-Meteo, phân loại đẹp/thất thường/xấu)
 - [ ] Gắn dữ liệu thật Supabase vào màn hình Lịch hẹn & Gợi ý địa điểm (lưu `itinerary`, `weather_snapshot`)
