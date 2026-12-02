@@ -66,3 +66,13 @@
   - `npm run lint` → PASS (`eslint .`, 6.2s)
   - `npm test` → PASS (`Test Files 3 passed (3)`, `Tests 9 passed (9)`, 3.7s)
   - `npm run test:e2e` → PASS (`2 passed (5.7s)` trên `mobile-chrome` `390×844`, kiểm tra đủ nút *Gửi nhớ bạn*, `/chat`, Locket, Leaflet Photo-Pin Map + mở ảnh tại pin, `+ Lên lịch`, Handbook và 4 bảng màu)
+
+## 2026-12-03 — Slice 1: Firebase Auth (Google & Email), Không gian Solo, Ghép đôi 6 ký tự & Khóa PIN 4 số
+- Chuyển lớp Auth & Database sang **Firebase Authentication (Google OAuth + Email/Password)** + **Cloud Firestore** (`src/lib/firebase/client.ts`, `src/lib/firebase/pairing.ts`), cấu hình `.env.local` và hoàn thiện luồng `/login`, `/onboarding` (`solo`), `/invite/[code]`, `/settings` kèm ghép đôi gộp dữ liệu transaction `joinFirebaseCoupleWithMerge`.
+- Cài đặt **Khóa PIN 4 số cục bộ** mã hóa WebCrypto PBKDF2-SHA256 (`src/lib/security/pin-lock.ts`, `src/components/security/pin-lock-gate.tsx`) với nút *Khóa ngay* và quên PIN trong Cài đặt.
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 4 passed (4)`, `Tests 16 passed (16)`)
+  - `npm run test:e2e` → PASS (`2 passed (27.1s)` trên `mobile-chrome` `390×844`)
+  - Live Firebase: đăng ký Email + Onboarding ghi Firestore `documents:commit HTTP 200` (tạo thật `users`, `couples`, `couple_invites`); Google `createAuthUri` trả `HTTP 200` (`accounts.google.com`).

@@ -4,7 +4,7 @@
 
 ## Chờ chốt trước khi code (Gate 1–2)
 - [x] User duyệt `SPEC.md` và `TODO.md` (đã bổ sung luật gộp dữ liệu `solo -> active`)
-- [ ] Chốt tài khoản dịch vụ staging/prod (Supabase, Cloudflare R2, Resend, Vercel) — giai đoạn dev hỗ trợ `.env.local` + mock fallback cho R2/Resend khi chưa gắn key
+- [x] Chốt Auth & Database chính: **Firebase Auth (Google + Email/Password) + Cloud Firestore** (`love-is-a-small-thing`); R2/Resend gắn khi tới Slice 3–4.
 
 ---
 
@@ -15,13 +15,13 @@
 - [x] Thiết lập Supabase client (server/browser/middleware pass-through an toàn khi chưa có env) + migration SQL ban đầu cho 13 bảng, RLS đầy đủ & RPC `join_couple_with_merge`
 - [x] Thiết lập bộ test: Vitest (unit/integration) + Playwright (mobile E2E `390×844`) và xác minh pass thực tế
 
-## P0 — Slice 1: Auth, Không gian 1 người, Ghép đôi & Khóa PIN
-- [ ] Migration DB + RLS: `users_profile`, `couples`, `couple_members`
-- [ ] UI & Flow đăng nhập/đăng ký (Google OAuth + Email/Password)
-- [ ] Tự tạo `couple` trạng thái `solo` sau onboarding (nhập tên, biệt danh, ngày bắt đầu yêu tùy chọn)
-- [ ] Luồng mời & ghép đôi qua link `/invite/[code]` và nhập mã 6 ký tự (`POST /api/couples/join` + rate-limit)
-- [ ] Tính năng Khóa nhanh mã PIN 4 số phía thiết bị (bật/tắt trong Cài đặt, màn hình mở khóa, quên PIN → đăng nhập lại)
-- [ ] Test unit/integration cho join code (hợp lệ, hết hạn, đã đủ 2 người, tự nhập mã mình)
+## P0 — Slice 1: Auth, Không gian 1 người, Ghép đôi & Khóa PIN (DONE)
+- [x] Schema & Helper Firestore: `users`, `couples`, `couple_invites` (`src/lib/firebase/client.ts`, `src/lib/firebase/pairing.ts`)
+- [x] UI & Flow đăng nhập/đăng ký (Firebase Auth Google OAuth + Email/Password tại `/login`)
+- [x] Tự tạo `couple` trạng thái `solo` sau onboarding (`/onboarding`: nhập tên, biệt danh, ngày bắt đầu yêu tùy chọn)
+- [x] Luồng mời & ghép đôi qua link `/invite/[code]` và nhập mã 6 ký tự (`joinFirebaseCoupleWithMerge` transaction + rate-limit)
+- [x] Tính năng Khóa nhanh mã PIN 4 số phía thiết bị (PBKDF2 SHA-256 + salt cục bộ, màn hình mở khóa `PinLockGate`, quên PIN → đăng nhập lại)
+- [x] Test unit/integration cho join code & PIN 4 số (`tests/unit/slice1-auth-pin.test.ts`) + Playwright E2E (`tests/e2e/navigation.spec.ts`) + verify live Firebase Auth & Firestore (`documents:commit HTTP 200`)
 
 ## P0 — Slice 2: Trụ cột 1 — Sổ tay về nhau (2 lớp)
 - [ ] Migration DB + RLS: `personal_handbooks`, `partner_notes` (kiểm tra chặt `is_secret = true`)

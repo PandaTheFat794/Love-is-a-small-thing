@@ -1,13 +1,13 @@
 # IN-PROGRESS.md
 
 ## Bước kế tiếp ngay sau đây
-- Bắt đầu **Slice 1** (tách nhánh `feat/slice-1-auth-pairing-pin` từ `develop`): Auth (Google OAuth + Email/Password), tự khởi tạo không gian `solo` sau onboarding, luồng mời & ghép đôi qua link `/invite/[code]` và mã 6 ký tự (`POST /api/couples/join` gọi `join_couple_with_merge` + rate-limit), và Khóa nhanh mã PIN 4 số phía thiết bị.
+- Triển khai **Slice 2** trên nhánh `feat/slice-2-handbook-firestore`: nối 2 lớp *Sổ tay về nhau* (Hồ sơ tự điền + ảnh đại diện + Ghi chú nhỏ có công tắc Bí mật/Chia sẻ) với Cloud Firestore và viết `firestore.rules` bảo vệ `isSecret == true`.
 
 ## Quyết định đang treo
-- Kết nối Supabase dự án thật ngay ở Slice 1 (điền `.env.local` và chạy migration `202612020001_initial_schema.sql`) hay làm thêm chế độ local demo/mock song song cho phép bấm thử UI không cần key Supabase?
+- Chưa gắn Cloudflare R2 và Resend (sẽ cấu hình ở Slice 3–4); Firestore hiện dùng test mode khi dev local và cần paste `firestore.rules` lên Firebase Console trước khi deploy production.
 
 ## Trở ngại hiện tại
-- Chưa có `.env.local` thật cho Supabase/R2/Resend (middleware và app shell hiện chạy an toàn ở chế độ fallback chưa gắn key).
+- Không có trở ngại kỹ thuật chặn Slice 2; `.env.local` đã nối sẵn Firebase project `love-is-a-small-thing`.
 
 ## Lệnh chạy thử
 ```powershell

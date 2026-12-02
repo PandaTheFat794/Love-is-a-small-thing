@@ -50,35 +50,26 @@
 ## 3. Kiến trúc kỹ thuật & Hạ tầng (Free-Tier Friendly)
 
 - **Frontend & BFF**: Next.js (App Router, TypeScript, Tailwind CSS), PWA manifest + service worker tối giản (app shell & offline fallback).
-- **Auth & Database**: Supabase (Google OAuth + Email/Password, PostgreSQL với **Row-Level Security (RLS)** bật 100% trên mọi bảng).
-- **Object Storage (Ảnh)**: Cloudflare R2 (Private bucket — miễn phí egress). Upload qua Presigned PUT URL, hiển thị qua Signed GET URL ngắn hạn (15 phút) do server cấp sau khi kiểm tra quyền truy cập.
+- **Auth & Database**: **Firebase Authentication** (Google OAuth + Email/Password) + **Cloud Firestore** với **Firestore Security Rules** cô lập theo `memberIds` / `authorId` / `isSecret` / `isPrivate` (file tham khảo PostgreSQL/RLS trước đó vẫn lưu tại `supabase/migrations/202612020001_initial_schema.sql`).
+- **Object Storage (Ảnh)**: Cloudflare R2 (Private bucket — miễn phí egress) hoặc ảnh nén WebP/JPEG kích thước nhỏ; upload qua Presigned PUT URL, hiển thị qua Signed GET URL ngắn hạn.
 - **Email & Lịch chạy định kỳ**: Resend (gửi email nhắc lịch, email cảnh báo yêu cầu hủy ghép đôi) + Vercel Cron (chạy mỗi ngày để gửi nhắc nhở & xử lý các yêu cầu hủy ghép đôi quá hạn 7 ngày).
 - **Hosting**: Vercel.
-- **Chiến lược cập nhật dữ liệu**: Server Actions + Route Handlers kèm revalidation (không mở kết nối Supabase Realtime thường trực ở v1 để tránh chạm giới hạn kết nối gói Free).
+- **Chiến lược cập nhật dữ liệu**: Firebase Client SDK + Next.js Route Handlers cho API ngoài/cron (`Open-Meteo`, `.ics`, Resend).
 
 ---
 
-## 4. Thiết kế cơ sở dữ liệu (PostgreSQL + RLS)
+## 4. Thiết kế cơ sở dữ liệu (Cloud Firestore + Security Rules)
 
-Mọi bảng thuộc không gian cặp đôi đều mang `couple_id` để: (a) cô lập dữ liệu tuyệt đối qua RLS, (b) dễ áp gói Pro & hạn mức dung lượng theo cặp đôi ở v2.
+Mọi tài liệu thuộc không gian cặp đôi đều gắn với `coupleId` và mảng `memberIds` trên `couples/{coupleId}` để cô lập dữ liệu qua Firestore Security Rules (cấu trúc SQL tham khảo lưu ở `supabase/migrations/202612020001_initial_schema.sql`).
 
-| Bảng | Cột chính | Ghi chú & Quyền RLS |
+| Collection / Subcollection | Trường chính | Quyền Security Rules |
 |---|---|---|
-| `users_profile` | `id` (PK, FK `auth.users`), `display_name`, `nickname`, `avatar_key`, `birthday`, `email_reminders_enabled`, `created_at`, `updated_at` | Tự đọc/sửa hồ sơ mình; đối phương cùng `couple_id` active được đọc. |
-| `couples` | `id`, `name`, `anniversary_date`, `cover_key`, `invite_code` (unique, 6 ký tự), `invite_expires_at`, `status` (`solo`\|`active`\|`unpair_pending`\|`archived`), `unpair_requested_by`, `unpair_effective_at`, `archive_expires_at`, `plan_tier` (`free`\|`pro`), `created_at` | Chỉ thành viên active trong `couple_members` được đọc/cập nhật. |
-| `couple_members` | `couple_id`, `user_id`, `role` (`owner`\|`partner`), `joined_at`, `left_at` | Tối đa 2 thành viên active/couple (ràng buộc tầng DB/RPC). |
-| `personal_handbooks` | `id`, `couple_id`, `user_id`, `allergies` (jsonb), `favorite_foods` (jsonb), `favorite_drinks` (jsonb), `dislikes` (jsonb), `hobbies` (jsonb), `addresses` (jsonb), `sizes` (jsonb), `custom_fields` (jsonb), `updated_at` | Chỉ `user_id = auth.uid()` được ghi; thành viên cùng `couple_id` được đọc. |
-| `partner_notes` | `id`, `couple_id`, `author_id`, `category` (`gift_idea`\|`small_habit`\|`food_drink`\|`other`), `title`, `content`, `is_secret` (bool), `created_at`, `updated_at` | Chỉ `author_id` được sửa/xóa; đối phương chỉ đọc được khi `is_secret = false`. |
-| `memories` | `id`, `couple_id`, `author_id`, `title`, `content`, `memory_date`, `mood`, `location_name`, `location_url`, `is_private` (bool), `source_date_plan_id` (nullable FK), `created_at`, `updated_at` | Đối phương chỉ đọc được khi `is_private = false`; chỉ `author_id` được sửa/xóa. |
-| `memory_photos` | `id`, `memory_id` (FK cascade), `couple_id`, `uploader_id`, `r2_key`, `width`, `height`, `size_bytes`, `sort_order`, `created_at` | Thừa hưởng quyền đọc của `memories` (ẩn ảnh của bài `is_private = true`). |
-| `memory_reactions` | `memory_id`, `user_id`, `emoji`, `created_at` | Chỉ cho bài `is_private = false` cùng `couple_id`. |
-| `memory_comments` | `id`, `memory_id`, `couple_id`, `author_id`, `content`, `created_at` | Chỉ cho bài `is_private = false` cùng `couple_id`. |
-| `visited_places` | `id`, `couple_id`, `created_by`, `name`, `category` (`food`\|`cafe`\|`outing`\|`travel`), `address`, `latitude`, `longitude`, `visited_date`, `rating`, `note`, `photo_key`, `linked_memory_id`, `created_at` | Cả 2 thành viên cùng `couple_id` đọc/thêm/sửa được (hiển thị photo pin trên bản đồ). |
-| `couple_messages` | `id`, `couple_id`, `sender_id`, `message_type` (`text`\|`photo`\|`miss_you`), `content`, `photo_key`, `created_at` | Cả 2 thành viên cùng `couple_id` đọc và gửi tin nhắn/tín hiệu *"Đang nhớ bạn"*. |
-| `date_plans` | `id`, `couple_id`, `created_by`, `title`, `scheduled_at`, `city`, `latitude`, `longitude`, `location_name`, `location_url`, `notes`, `itinerary` (jsonb), `checklist` (jsonb), `weather_snapshot` (jsonb), `status` (`proposed`\|`confirmed`\|`completed`\|`cancelled`), `created_at`, `updated_at` | Cả 2 thành viên cùng `couple_id` đọc/sửa được (khi `status` couple khác `archived`). |
-| `bucket_list_items` | `id`, `couple_id`, `created_by`, `title`, `category`, `notes`, `location_url`, `is_done`, `linked_date_plan_id`, `created_at` | Cả 2 thành viên cùng `couple_id` đọc/sửa được. |
-| `milestones` | `id`, `couple_id`, `title`, `milestone_date`, `is_recurring_yearly`, `reminder_days_before` (int[]), `created_by`, `created_at` | Cả 2 thành viên cùng `couple_id` đọc/sửa được. |
-| `email_notification_logs` | `id`, `couple_id`, `user_id`, `event_type`, `ref_id`, `sent_for_date`, `sent_at` | Unique `(user_id, event_type, ref_id, sent_for_date)` chống gửi email trùng. |
+| `users/{uid}` | `uid`, `email`, `displayName`, `nickname`, `avatarDataUrl`, `birthday`, `coupleId` | Tự đọc/sửa hồ sơ mình; người cùng `coupleId` được đọc. |
+| `couples/{coupleId}` | `name`, `anniversaryDate`, `coverKey`, `status` (`solo`\|`active`\|`unpair_pending`\|`archived`), `ownerId`, `partnerId`, `memberIds`, `inviteCode`, `inviteExpiresAt`, `planTier` | Chỉ `request.auth.uid in resource.data.memberIds` đọc/cập nhật. |
+| `couple_invites/{code}` | `coupleId`, `ownerId`, `expiresAt` | Người dùng đã đăng nhập đọc để kiểm tra mã mời; xóa khi ghép đôi xong. |
+| `couples/{cid}/handbooks/{uid}` | `avatarDataUrl`, `name`, `nickname`, `birthday`, `allergies`, `height`, `weight`, `sizes`, `drinks`, `foods`, `dislikes`, `hobbies`, `addresses`, `customFields` | Thành viên couple đọc; chỉ `request.auth.uid == uid` ghi. |
+| `couples/{cid}/partner_notes/{id}` | `authorId`, `category`, `title`, `content`, `isSecret`, `createdAt`, `updatedAt` | Chỉ `authorId` sửa/xóa; đối phương chỉ đọc được khi `isSecret == false`. |
+| `memories`, `visited_places`, `couple_messages`, `date_plans`, `bucket_list_items`, `milestones` | Tách thành subcollections dưới `couples/{cid}/...` theo từng slice | Ràng buộc `memberIds` và cờ `isPrivate` / `authorId`. |
 
 ---
 
@@ -100,8 +91,8 @@ Mọi bảng thuộc không gian cặp đôi đều mang `couple_id` để: (a) 
 
 ## 6. Yêu cầu Bảo mật & Quyền riêng tư
 
-1. **Cô lập tuyệt đối giữa các cặp đôi (RLS)**: Mọi truy vấn từ client dùng Supabase anon key đều bị lọc ở tầng PostgreSQL; không dựa vào kiểm tra `if` thuần ở frontend.
-2. **Bảo vệ dữ liệu bí mật**: `partner_notes.is_secret = true` và `memories.is_private = true` bị chặn ngay trong RLS policy — kể cả gọi API trực tiếp bằng token của đối phương cũng không đọc được.
+1. **Cô lập tuyệt đối giữa các cặp đôi (Firestore Rules)**: Mọi đọc/ghi Firestore đều được kiểm tra bằng `request.auth.uid in resource.data.memberIds` trong `firestore.rules`; không dựa vào kiểm tra `if` thuần ở frontend.
+2. **Bảo vệ dữ liệu bí mật**: `partner_notes.isSecret == true` và `memories.isPrivate == true` bị chặn ngay trong Firestore Security Rules (`isSecret == false || authorId == request.auth.uid`).
 3. **Ảnh R2 không public**: Không bật Public Access cho bucket R2; mọi ảnh tải lên đều có giới hạn dung lượng, định dạng, và số lượng (tối đa 6 ảnh/bài).
 4. **Khóa PIN 4 số**: Là lớp khóa màn hình cục bộ trên thiết bị (hash bằng WebCrypto PBKDF2 + salt lưu trong storage thiết bị, tự khóa khi ẩn tab/quá thời gian chờ); quên PIN có nút đăng xuất & đăng nhập lại bằng Google/Email.
 5. **Chống lạm dụng endpoint nhạy cảm**: Rate-limit endpoint nhập mã mời `/api/couples/join` (chống brute-force mã 6 ký tự) và endpoint cấp presigned URL.
