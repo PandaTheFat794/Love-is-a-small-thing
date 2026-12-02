@@ -102,3 +102,15 @@
   - `npm run lint` → PASS (`eslint .`)
   - `npm test` → PASS (`Test Files 7 passed (7)`, `Tests 27 passed (27)` — gồm `tests/unit/slice4-dates-ics.test.ts`)
   - `npm run test:e2e` → PASS (`2 passed (13.5s)` trên `mobile-chrome` `390×844`, gồm test `GET /api/dates/ics`, Bucket List & Mốc nhớ)
+
+## 2026-12-03 — Đại tu giao diện Editorial Photo-First & BottomSheet toàn bộ 5 tab (`feat/ui-editorial-shell-today` → `develop`)
+- Chuyển nền mặc định sang **Giấy ấm (`#FAF8F5` + rosewood `#C24156`)** và làm dịu cả 4 bảng màu (`globals.css`, `layout.tsx`, `palette-switcher.tsx`), tối giản header và bottom nav (`mobile-shell.tsx`).
+- Dựng `src/components/ui/bottom-sheet.tsx` (`createPortal`, `max-h-[85dvh]` cuộn mượt, `Escape` đóng) để rút toàn bộ form tạo/sửa ra khỏi luồng đọc ở `/` (`today-hero.tsx`), `/memories` (`memories-preview.tsx`), `/dates` (`dates-preview.tsx`), và `/handbook` (`handbook-preview.tsx`).
+- Tái cấu trúc `/` (`today-hero.tsx`, `miss-you-button.tsx`, `today-summary.tsx`) bỏ chip đè ảnh và chú thích thừa; `/handbook` sang lưới 2 cột quét nhanh (`Nước tủ` + `Số đo`) kèm dòng kẻ mảnh; `/memories` & `/chat` tinh gọn typography và bong bóng chat (`chat-preview.tsx`).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 7 passed (7)`, `Tests 27 passed (27)`)
+  - `npm run test:e2e` → PASS (`2 passed (16.3s)` trên `mobile-chrome` `390×844`)
+  - Visual sweep `390×844` (`/`, `/handbook`, `/dates`, `/memories`, `/chat`): `0` lỗi console/mạng, BottomSheet áp sát đáy (`bottom = 844`).
