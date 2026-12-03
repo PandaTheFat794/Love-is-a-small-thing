@@ -114,3 +114,15 @@
   - `npm test` → PASS (`Test Files 7 passed (7)`, `Tests 27 passed (27)`)
   - `npm run test:e2e` → PASS (`2 passed (16.3s)` trên `mobile-chrome` `390×844`)
   - Visual sweep `390×844` (`/`, `/handbook`, `/dates`, `/memories`, `/chat`): `0` lỗi console/mạng, BottomSheet áp sát đáy (`bottom = 844`).
+
+## 2026-12-03 — Slice 5: Hủy ghép đôi 7 ngày "suy nghĩ lại", Lưu trữ chỉ đọc 30 ngày, Xuất JSON & Xóa tài khoản độc lập (`feat/slice-5-unpair-export-delete` → `develop`)
+- Tạo module `src/lib/firebase/safety.ts` & cập nhật `src/lib/firebase/pairing.ts`: thêm chu kỳ `unpair_pending` (7 ngày) -> `archived` (30 ngày chỉ đọc via `finalizeUnpairIfDue`), xuất JSON (`exportCoupleDataFromCloud` & `buildPreviewExportPayload`, lọc nghiêm qua `filterVisiblePartnerNotes` / `filterVisibleMemories` để không rò rỉ bí mật của đối phương), và `deleteMyAccountAndData` (chặn `lastSignInTime > 4.5 phút` trước khi xóa Firestore, dọn dữ liệu riêng, rời `memberIds` hoặc xóa space `solo`, xóa Auth user & PIN cục bộ).
+- Cập nhật `firestore.rules` thêm `isCoupleWritable(coupleId)` chặn mọi `create`/`update` khi `status == 'archived'`, vẫn giữ quyền đọc/xuất JSON 30 ngày và quyền thành viên tự rời `memberIds` khi xóa tài khoản.
+- Tạo banner đếm ngược toàn app `src/components/safety/unpair-status-banner.tsx` gắn vào `src/components/layout/mobile-shell.tsx` và nâng cấp `src/components/settings/settings-preview.tsx` với nút **Tải JSON** thật, accordion **Khu vực nhạy cảm**, cùng 2 `BottomSheet` xác nhận bằng cụm `"TÁCH KHÔNG GIAN"` và `"XÓA TÀI KHOẢN"`.
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 8 passed (8)`, `Tests 32 passed (32)` — gồm `tests/unit/slice5-safety.test.ts`)
+  - `npm run test:e2e` → PASS (`2 passed (32.8s)` trên `mobile-chrome` `390×844`, gồm test tải `.json`, validate cụm từ xác nhận, banner 7 ngày & hủy tách)
+  - Visual sweep `390×844` (`/settings` + `"Tách không gian chung"` BottomSheet): `0` lỗi console, tải file JSON `3,862` bytes, `dialogBottom = 844`.

@@ -49,11 +49,12 @@
 - [ ] Tích hợp Resend + `GET /api/cron/daily` gửi email nhắc (trước buổi hẹn 24h; trước sinh nhật/mốc lớn 3 ngày & đúng ngày) chống trùng lặp
 - [x] Test unit cho bộ tính mốc ngày yêu (`src/lib/date-planner/milestones.ts`) & sinh file `.ics` (`tests/unit/slice4-dates-ics.test.ts`) + Playwright E2E
 
-## P1 — Slice 5: Hủy ghép đôi 7 ngày, Xuất dữ liệu & Xóa tài khoản
-- [ ] Luồng yêu cầu hủy ghép đôi (ẩn trong Cài đặt, nhập câu xác nhận) + gửi email cảnh báo cả 2 bên
-- [ ] Banner đếm ngược 7 ngày "suy nghĩ lại" + nút hủy yêu cầu cho cả 2 thành viên
-- [ ] Xử lý cron chuyển `archived` (chỉ đọc 30 ngày) + `GET /api/couples/export` xuất JSON dữ liệu
-- [ ] Luồng Xóa tài khoản (`POST /api/account/delete`) dọn sạch phiên, bản ghi cá nhân & đối tượng R2
+## P1 — Slice 5: Hủy ghép đôi 7 ngày, Xuất dữ liệu & Xóa tài khoản (DONE)
+- [x] Luồng yêu cầu hủy ghép đôi (ẩn trong accordion **Khu vực nhạy cảm** ở Cài đặt, BottomSheet xác nhận cụm `"TÁCH KHÔNG GIAN"`; gửi email cảnh báo để mở rộng khi gắn domain Resend)
+- [x] Banner đếm ngược 7 ngày "suy nghĩ lại" (`UnpairStatusBanner` gắn toàn app) + nút hủy yêu cầu cho cả 2 thành viên
+- [x] Tự chuyển `archived` (chỉ đọc 30 ngày qua `finalizeUnpairIfDue` + `firestore.rules`) + xuất JSON dữ liệu (`exportCoupleDataFromCloud` / `buildPreviewExportPayload`, lọc sạch ghi chú/kỷ niệm riêng tư của đối phương)
+- [x] Luồng Xóa tài khoản độc lập (`deleteMyAccountAndData`: kiểm tra `lastSignInTime` tránh mồ côi dữ liệu, dọn sạch dữ liệu riêng + rời `memberIds` hoặc xóa `solo` + xóa Auth user + xóa PIN cục bộ)
+- [x] Unit tests (`tests/unit/slice5-safety.test.ts`) + Playwright E2E (`tests/e2e/navigation.spec.ts`) + Visual sweep `390×844`
 
 ## P1 — Slice 6: Kiểm thử toàn diện, Bảo mật & Deploy Production
 - [ ] Chạy checklist `security-review` (RLS cross-couple, private notes/memories, R2 presigned URL, rate-limit, XSS/CSRF)

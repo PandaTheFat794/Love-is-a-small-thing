@@ -4,13 +4,13 @@
 Sản phẩm thương mại đầu tay **Love is a small thing** — Mobile-first Web App / PWA cho cặp đôi ghi nhớ và nâng niu những điều nhỏ bé về nhau. Miễn phí toàn bộ ở v1 để ổn định và kéo người dùng, kiến trúc sẵn sàng mở gói Pro theo cặp đôi ở v2.
 
 ## Trạng thái hiện tại
-- **Pha**: Đã hoàn thành **Slice 0–4** và đại tu **UI Editorial Photo-First + BottomSheet** đồng bộ toàn bộ 5 tab (`/` Hôm nay, `/chat`, `/memories`, `/dates`, `/handbook`) + bảng màu **Giấy ấm (`#FAF8F5`)**. Sẵn sàng sang **Slice 5 (Hủy ghép đôi 7 ngày, Xuất JSON & Xóa tài khoản)** và **Slice 6 (Kiểm thử tổng, Security Audit & Deploy Vercel)**.
+- **Pha**: Đã hoàn thành **Slice 0–5** (đầy đủ Auth/Pairing/PIN, Sổ tay 2 lớp, Kỷ niệm Locket + Map + Chat, Lịch hẹn + `.ics`, đại tu UI **Editorial Photo-First + BottomSheet**, Hủy ghép đôi 7 ngày, Xuất JSON & Xóa tài khoản). Sẵn sàng bước cuối **Slice 6 (Security Audit, dán `firestore.rules`, `npm run build` & Deploy Vercel)**.
 - **Kiểm chứng mới nhất (`measured`, 2026-12-03)**:
   - `npm run typecheck`: PASS (`tsc --noEmit`)
   - `npm run lint`: PASS (`eslint .`)
-  - `npm test`: PASS (`7` test files, `27` tests)
-  - `npm run test:e2e`: PASS (`2 passed (16.3s)` trên `mobile-chrome` `390×844`)
-  - Browser sweep `390×844` (`/`, `/handbook`, `/dates`, `/memories`, `/chat` + BottomSheet): `0` console/network errors, `dialogBottom = 844`.
+  - `npm test`: PASS (`8` test files, `32` tests)
+  - `npm run test:e2e`: PASS (`2 passed (32.8s)` trên `mobile-chrome` `390×844`)
+  - Visual sweep `390×844` (`/settings` + `BottomSheet` + banner 7 ngày): `0` lỗi console, JSON download `3,862` bytes, `dialogBottom = 844`.
   - Live Firebase: Email/Password + Google `createAuthUri HTTP 200` + Firestore `documents:commit HTTP 200`.
 - **Trở ngại / Điểm cần xác nhận**: Firestore hiện bật test mode khi dev; cần dán `firestore.rules` lên Console trước khi public. Git repo dùng GitFlow (`main` / `develop`).
 
