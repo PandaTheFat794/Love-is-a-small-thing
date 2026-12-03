@@ -195,6 +195,38 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       page.getByRole("dialog", { name: "Mở khóa ứng dụng bằng mã PIN 4 số" })
     ).toBeHidden();
 
+    // 8. Settings: JSON export + 7-day unpair cool-down & cancel
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Tải JSON" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/\.json$/);
+    await expect(
+      page.getByText(/Đã tải xuống bản sao lưu JSON/)
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /Khu vực nhạy cảm/ }).click();
+    await page.getByRole("button", { name: "Yêu cầu tách không gian" }).click();
+    await page.getByRole("button", { name: "Xác nhận tách (7 ngày)" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Tách không gian chung" })
+        .getByRole("alert")
+    ).toHaveText(/TÁCH KHÔNG GIAN/);
+    await page
+      .getByLabel("Nhập cụm từ xác nhận tách không gian")
+      .fill("TÁCH KHÔNG GIAN");
+    await page.getByRole("button", { name: "Xác nhận tách (7 ngày)" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tách không gian chung" })
+    ).toBeHidden();
+    await expect(
+      page.getByText(/Đang trong 7 ngày suy nghĩ lại/)
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Hủy tách" }).click();
+    await expect(
+      page.getByText(/Đang trong 7 ngày suy nghĩ lại/)
+    ).toBeHidden();
+
     await page.goto("/invite/LOVE7A");
     await expect(
       page.getByRole("heading", { name: "Lời mời ghép đôi" })

@@ -11,6 +11,7 @@ import {
   Settings,
 } from "lucide-react";
 import { PinLockGate } from "@/components/security/pin-lock-gate";
+import { UnpairStatusBanner } from "@/components/safety/unpair-status-banner";
 import { ThemeSync } from "@/components/theme/palette-switcher";
 import { t, type MessageKey } from "@/lib/i18n";
 
@@ -58,6 +59,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         <PinLockGate />
 
         <main className="flex-1 px-5 pb-24 pt-3">
+          <UnpairStatusBanner />
           <div key={pathname} className="page-enter">
             {children}
           </div>
