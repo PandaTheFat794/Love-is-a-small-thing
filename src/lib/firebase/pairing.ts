@@ -25,6 +25,9 @@ export interface UserSpace {
   inviteCode: string | null;
   inviteExpiresAt: string | null;
   anniversaryDate: string | null;
+  unpairRequestedBy: string | null;
+  unpairEffectiveAt: string | null;
+  archiveExpiresAt: string | null;
 }
 
 export async function getUserSpace(uid: string): Promise<UserSpace | null> {
@@ -49,6 +52,9 @@ export async function getUserSpace(uid: string): Promise<UserSpace | null> {
     inviteCode?: string | null;
     inviteExpiresAt?: string | null;
     anniversaryDate?: string | null;
+    unpairRequestedBy?: string | null;
+    unpairEffectiveAt?: string | null;
+    archiveExpiresAt?: string | null;
   };
 
   return {
@@ -60,6 +66,9 @@ export async function getUserSpace(uid: string): Promise<UserSpace | null> {
     inviteCode: coupleData.inviteCode ?? null,
     inviteExpiresAt: coupleData.inviteExpiresAt ?? null,
     anniversaryDate: coupleData.anniversaryDate ?? null,
+    unpairRequestedBy: coupleData.unpairRequestedBy ?? null,
+    unpairEffectiveAt: coupleData.unpairEffectiveAt ?? null,
+    archiveExpiresAt: coupleData.archiveExpiresAt ?? null,
   };
 }
 
