@@ -124,6 +124,17 @@ service cloud.firestore {
         allow read, delete: if isCoupleMember(coupleId);
         allow create, update: if isCoupleWritable(coupleId);
       }
+
+      match /daily_moods/{ownerId} {
+        allow read: if isCoupleMember(coupleId);
+        allow create, update: if isCoupleWritable(coupleId) && request.auth.uid == ownerId;
+        allow delete: if isCoupleMember(coupleId) && request.auth.uid == ownerId;
+      }
+
+      match /expenses/{expenseId} {
+        allow read, delete: if isCoupleMember(coupleId);
+        allow create, update: if isCoupleWritable(coupleId);
+      }
     }
   }
 }

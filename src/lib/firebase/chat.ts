@@ -10,7 +10,7 @@ import {
 import { z } from "zod";
 import { getFirebaseDb } from "@/lib/firebase/client";
 
-export const CHAT_MESSAGE_TYPES = ["text", "photo", "miss_you"] as const;
+export const CHAT_MESSAGE_TYPES = ["text", "photo", "audio", "miss_you"] as const;
 export type FirestoreChatMessageType = (typeof CHAT_MESSAGE_TYPES)[number];
 
 export interface FirestoreChatMessage {
@@ -20,6 +20,8 @@ export interface FirestoreChatMessage {
   type: FirestoreChatMessageType;
   content: string;
   photoUrl?: string;
+  audioUrl?: string;
+  audioDurationSec?: number;
   timeLabel: string;
   createdAtMs: number;
 }
@@ -28,6 +30,8 @@ export interface ChatMessageInput {
   type: FirestoreChatMessageType;
   content: string;
   photoUrl?: string;
+  audioUrl?: string;
+  audioDurationSec?: number;
 }
 
 export const chatMessageInputSchema = z.object({
@@ -37,6 +41,11 @@ export const chatMessageInputSchema = z.object({
     .string()
     .max(260_000, "Ảnh quá lớn, vui lòng chọn ảnh nhỏ hơn.")
     .optional(),
+  audioUrl: z
+    .string()
+    .max(260_000, "Đoạn ghi âm hơi dài, bạn thử thu ngắn hơn nhé.")
+    .optional(),
+  audioDurationSec: z.number().int().min(1).max(300).optional(),
 });
 
 function formatTimeLabel(date: Date): string {
@@ -88,6 +97,8 @@ export function subscribeCoupleMessages(
           : "text",
         content: data.content ?? "",
         photoUrl: data.photoUrl,
+        audioUrl: data.audioUrl,
+        audioDurationSec: data.audioDurationSec,
         timeLabel: data.timeLabel ?? "",
         createdAtMs: data.createdAtMs ?? 0,
       };
@@ -104,7 +115,7 @@ export async function sendCoupleMessage(
 ): Promise<FirestoreChatMessage> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = chatMessageInputSchema.parse(input);
@@ -118,6 +129,10 @@ export async function sendCoupleMessage(
     type: validated.type,
     content: validated.content,
     ...(validated.photoUrl ? { photoUrl: validated.photoUrl } : {}),
+    ...(validated.audioUrl ? { audioUrl: validated.audioUrl } : {}),
+    ...(validated.audioDurationSec
+      ? { audioDurationSec: validated.audioDurationSec }
+      : {}),
     timeLabel,
     createdAtMs,
     createdAt: serverTimestamp(),
@@ -135,6 +150,8 @@ export async function sendCoupleMessage(
     type: payload.type,
     content: payload.content,
     photoUrl: payload.photoUrl,
+    audioUrl: payload.audioUrl,
+    audioDurationSec: payload.audioDurationSec,
     timeLabel,
     createdAtMs,
   };

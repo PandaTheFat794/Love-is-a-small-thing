@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import {
+  BookOpen,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -31,11 +32,13 @@ import {
   type MemoryCommentItem,
 } from "@/lib/firebase/memories";
 import { getUserSpace } from "@/lib/firebase/pairing";
+import { recordCloudStreakActivity } from "@/lib/firebase/space-sync";
 import { t } from "@/lib/i18n";
 import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
 import { recordMyStreakActivity } from "@/lib/streak/daily-streak";
 
-type MemoriesView = "locket" | "gallery" | "map";
+type MemoriesView = "locket" | "journal" | "gallery" | "map";
+type JournalPrivacyFilter = "all" | "shared" | "private";
 type PlaceCategory = "all" | "food" | "cafe" | "outing";
 
 interface MemoryItem {
@@ -209,6 +212,7 @@ export function MemoriesPreview() {
   const [coupleId, setCoupleId] = useState<string | null>(null);
 
   const [view, setView] = useState<MemoriesView>("locket");
+  const [journalFilter, setJournalFilter] = useState<JournalPrivacyFilter>("all");
   const [memories, setMemories] = useState<MemoryItem[]>(INITIAL_MEMORIES);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [myReacts, setMyReacts] = useState<Record<string, string | null>>({
@@ -495,6 +499,9 @@ export function MemoriesPreview() {
 
       setMemories((prev) => [created, ...prev]);
       recordMyStreakActivity();
+      if (isLiveCloud && coupleId && authUid) {
+        void recordCloudStreakActivity(coupleId, authUid);
+      }
       setCurrentIndex(0);
       setView("locket");
       setNewMemTitle("");
@@ -872,15 +879,16 @@ export function MemoriesPreview() {
         </form>
       </BottomSheet>
 
-      {/* Frosted Rose Segmented 3-Tab Switcher */}
+      {/* Frosted Rose Segmented 4-Tab Switcher (Lướt ảnh · Nhật ký · Thư viện · Bản đồ) */}
       <div
         role="tablist"
         aria-label="Chế độ xem kỷ niệm"
-        className="bento-tile grid grid-cols-3 gap-1 rounded-full p-1"
+        className="bento-tile grid grid-cols-4 gap-1 rounded-full p-1"
       >
         {(
           [
             { id: "locket", label: t("memories.timelineTab") },
+            { id: "journal", label: t("memories.journalTab") },
             { id: "gallery", label: t("memories.galleryTab") },
             { id: "map", label: t("memories.mapTab") },
           ] as const
@@ -904,6 +912,127 @@ export function MemoriesPreview() {
           );
         })}
       </div>
+
+      {/* TAB: NHẬT KÝ VIẾT TAY */}
+      {view === "journal" && (
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: "all", label: "Tất cả" },
+                  { id: "shared", label: "Chung 2 người" },
+                  { id: "private", label: "Riêng tư" },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setJournalFilter(f.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    journalFilter === f.id
+                      ? "bg-accent text-white"
+                      : "bento-tile text-ink-secondary hover:text-ink-primary"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNewMemory(true)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent hover:text-white"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Viết nhật ký</span>
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {memories
+              .filter((m) =>
+                journalFilter === "all"
+                  ? true
+                  : journalFilter === "private"
+                    ? m.isPrivate
+                    : !m.isPrivate
+              )
+              .map((entry) => {
+                const idx = memories.findIndex((m) => m.id === entry.id);
+                return (
+                  <article
+                    key={entry.id}
+                    className="bento-tile space-y-2.5 rounded-[22px] p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="relative h-6 w-6 overflow-hidden rounded-full border border-paper-border">
+                          <Image
+                            src={entry.authorAvatar}
+                            alt={entry.authorName}
+                            fill
+                            sizes="24px"
+                            className="object-cover"
+                          />
+                        </span>
+                        <span className="text-xs font-semibold text-ink-primary">
+                          {entry.authorName}
+                        </span>
+                        <span className="tabular-nums text-[11px] text-ink-muted">
+                          · {entry.date}
+                        </span>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium ${
+                          entry.isPrivate
+                            ? "bg-accent-soft text-accent-ink"
+                            : "bg-sage-soft text-sage"
+                        }`}
+                      >
+                        {entry.isPrivate ? (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            <span>Riêng tư</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3 w-3" />
+                            <span>Chung 2 người</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    <h2 className="font-serif text-[17px] font-semibold leading-snug text-ink-primary">
+                      {entry.title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-ink-secondary">
+                      {entry.content}
+                    </p>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-ink-muted">
+                        <MapPin className="h-3 w-3" />
+                        <span>{entry.location}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (idx >= 0) setCurrentIndex(idx);
+                          setView("locket");
+                        }}
+                        className="text-xs font-semibold text-accent hover:underline"
+                      >
+                        Xem khung ảnh
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+          </div>
+        </section>
+      )}
 
       {/* TAB 1: LOCKET-STYLE SWIPE FEED */}
       {view === "locket" && !activeMemory && (

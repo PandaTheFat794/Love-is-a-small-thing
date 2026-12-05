@@ -40,6 +40,11 @@ import {
   type FirestoreMemory,
   type FirestoreVisitedPlace,
 } from "@/lib/firebase/memories";
+import {
+  loadExpenses,
+  loadPreviewExpenses,
+  type FirestoreExpense,
+} from "@/lib/firebase/expenses";
 import { getUserSpace, type UserSpace } from "@/lib/firebase/pairing";
 import {
   clearStoredPinRecord,
@@ -84,6 +89,7 @@ export interface CoupleExportPayload {
   datePlans: FirestoreDatePlan[];
   bucketList: FirestoreBucketItem[];
   milestones: FirestoreMilestone[];
+  expenses: FirestoreExpense[];
 }
 
 export function isConfirmPhraseMatch(input: string, expected: string): boolean {
@@ -150,6 +156,7 @@ export function buildCoupleExportPayload(input: {
   datePlans: FirestoreDatePlan[];
   bucketList: FirestoreBucketItem[];
   milestones: FirestoreMilestone[];
+  expenses?: FirestoreExpense[];
   exportedAt?: string;
 }): CoupleExportPayload {
   return {
@@ -165,6 +172,7 @@ export function buildCoupleExportPayload(input: {
     datePlans: input.datePlans,
     bucketList: input.bucketList,
     milestones: input.milestones,
+    expenses: input.expenses ?? [],
   };
 }
 
@@ -265,6 +273,7 @@ export function buildPreviewExportPayload(): CoupleExportPayload {
     datePlans: [],
     bucketList: [],
     milestones: [],
+    expenses: loadPreviewExpenses(),
   });
 }
 
@@ -370,6 +379,8 @@ async function loadAllMessagesForExport(
         : "text",
       content: data.content ?? "",
       photoUrl: data.photoUrl,
+      audioUrl: data.audioUrl,
+      audioDurationSec: data.audioDurationSec,
       timeLabel: data.timeLabel ?? "",
       createdAtMs: data.createdAtMs ?? 0,
     };
@@ -388,6 +399,7 @@ export async function exportCoupleDataFromCloud(
     datePlans,
     bucketList,
     milestones,
+    expenses,
   ] = await Promise.all([
     loadCoupleHandbooks(
       space.coupleId,
@@ -402,6 +414,7 @@ export async function exportCoupleDataFromCloud(
     loadDatePlans(space.coupleId),
     loadBucketList(space.coupleId),
     loadMilestones(space.coupleId),
+    loadExpenses(space.coupleId),
   ]);
 
   return buildCoupleExportPayload({
@@ -425,6 +438,7 @@ export async function exportCoupleDataFromCloud(
     datePlans,
     bucketList,
     milestones,
+    expenses,
   });
 }
 
@@ -447,15 +461,19 @@ export async function deleteMyAccountAndData(uid: string): Promise<void> {
   const space = await getUserSpace(uid);
 
   if (space) {
-    // Delete user's own handbook, private/authored notes, and authored memories first
+    // Delete user's own handbook, mood, private/authored notes, and authored memories first
     await deleteDoc(doc(db, "couples", space.coupleId, "handbooks", uid)).catch(
       () => undefined
     );
+    await deleteDoc(
+      doc(db, "couples", space.coupleId, "daily_moods", uid)
+    ).catch(() => undefined);
 
     const ownSubQueries = [
       { sub: "partner_notes", field: "authorId" },
       { sub: "memories", field: "authorId" },
       { sub: "messages", field: "senderId" },
+      { sub: "expenses", field: "createdBy" },
     ] as const;
 
     for (const cfg of ownSubQueries) {
@@ -474,6 +492,8 @@ export async function deleteMyAccountAndData(uid: string): Promise<void> {
         "date_plans",
         "bucket_list",
         "milestones",
+        "expenses",
+        "daily_moods",
       ] as const;
 
       for (const sub of soloCleanupSubs) {

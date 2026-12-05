@@ -68,7 +68,7 @@ export function LoginForm({
         const code = (err as { code?: string })?.code ?? "";
         if (code === "auth/operation-not-allowed") {
           setError(
-            "Đăng nhập Google chưa được bật trong Firebase Console (Authentication → Sign-in method → Google)."
+            "Đăng nhập nhanh bằng Google hiện chưa sẵn sàng, bạn hãy đăng nhập bằng email nhé."
           );
         }
       });
@@ -159,11 +159,11 @@ export function LoginForm({
       }
       if (code === "auth/operation-not-allowed") {
         setError(
-          "Đăng nhập Google chưa được bật trong Firebase Console (Authentication → Sign-in method → Google)."
+          "Đăng nhập nhanh bằng Google hiện chưa sẵn sàng, bạn hãy đăng nhập bằng email nhé."
         );
       } else if (code === "auth/unauthorized-domain") {
         setError(
-          "Domain hiện tại chưa có trong Authorized domains của Firebase Auth."
+          "Đường dẫn trang web hiện tại chưa được cấp phép đăng nhập."
         );
       } else if (
         code === "auth/popup-closed-by-user" ||
@@ -229,9 +229,7 @@ export function LoginForm({
         <div className="flex items-start gap-2.5 rounded-2xl border border-paper-border-strong bg-white/80 p-3.5 text-xs leading-relaxed text-ink-secondary">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <div>
-            Chưa cấu hình Firebase trong{" "}
-            <code className="rounded bg-paper-soft px-1 py-0.5">.env.local</code>
-            .
+            Chế độ dùng thử: dữ liệu đang được lưu trực tiếp trên thiết bị của bạn.
           </div>
         </div>
       )}

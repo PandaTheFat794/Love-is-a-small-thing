@@ -15,6 +15,7 @@ import {
   MessageCircleHeart,
   Plus,
   Settings,
+  Wallet,
 } from "lucide-react";
 import { UnpairStatusBanner } from "@/components/safety/unpair-status-banner";
 import { PinLockGate } from "@/components/security/pin-lock-gate";
@@ -25,6 +26,9 @@ import {
 import { ThemeSync } from "@/components/theme/palette-switcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { sendMissYouPulse } from "@/lib/chat/preview-store";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { getUserSpace } from "@/lib/firebase/pairing";
+import { recordCloudStreakActivity } from "@/lib/firebase/space-sync";
 import { t, type MessageKey } from "@/lib/i18n";
 import { recordMyStreakActivity } from "@/lib/streak/daily-streak";
 
@@ -60,6 +64,13 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   const handleQuickPulse = () => {
     sendMissYouPulse("Bạn");
     recordMyStreakActivity();
+    const auth = getFirebaseAuth();
+    const user = auth?.currentUser;
+    if (user && isFirebaseConfigured()) {
+      void getUserSpace(user.uid).then((space) => {
+        if (space) void recordCloudStreakActivity(space.coupleId, user.uid);
+      });
+    }
     setPulseFeedback(true);
     setTimeout(() => {
       setPulseFeedback(false);
@@ -169,7 +180,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
                   <p className="text-sm font-bold text-ink-primary">
                     Đăng khoảnh khắc
                   </p>
-                  <p className="text-xs text-accent">Ảnh Locket & Bản đồ</p>
+                  <p className="text-xs text-accent">Ảnh, Nhật ký &amp; Bản đồ</p>
                 </div>
               </Link>
 
@@ -219,17 +230,28 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setQuickOpen(false);
-                setBgPickerOpen(true);
-              }}
-              className="flex w-full items-center justify-between rounded-2xl bg-paper-soft px-4 py-3 text-xs font-medium text-ink-primary transition-colors hover:bg-blush-velvet/60"
-            >
-              <span>Đổi hình nền · Chủ đề · PIN 4 số</span>
-              <ChevronRight className="h-4 w-4 text-ink-muted" />
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href="/expenses"
+                onClick={() => setQuickOpen(false)}
+                className="flex items-center gap-2.5 rounded-2xl bg-paper-soft px-3.5 py-3 text-xs font-semibold text-ink-primary transition-colors hover:bg-blush-velvet/60"
+              >
+                <Wallet className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.8} />
+                <span>Ghi chi tiêu</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickOpen(false);
+                  setBgPickerOpen(true);
+                }}
+                className="flex items-center justify-between rounded-2xl bg-paper-soft px-3.5 py-3 text-xs font-medium text-ink-primary transition-colors hover:bg-blush-velvet/60"
+              >
+                <span>Đổi nền &amp; Chủ đề</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+              </button>
+            </div>
           </div>
         </BottomSheet>
 

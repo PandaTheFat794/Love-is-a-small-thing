@@ -189,29 +189,37 @@ export async function joinFirebaseCoupleWithMerge(
 
   // Pre-load joining user's solo data (Firestore tx cannot run collection queries)
   const myExistingSpace = await getUserSpace(uid);
-  let oldHandbookData: Record<string, unknown> | null = null;
-  const soloSubDocs: {
-    sub: string;
-    id: string;
-    data: Record<string, unknown>;
-  }[] = [];
+    let oldHandbookData: Record<string, unknown> | null = null;
+    let oldMoodData: Record<string, unknown> | null = null;
+    const soloSubDocs: {
+      sub: string;
+      id: string;
+      data: Record<string, unknown>;
+    }[] = [];
 
-  if (myExistingSpace && myExistingSpace.coupleStatus === "solo") {
-    const oldHbSnap = await getDoc(
-      doc(db, "couples", myExistingSpace.coupleId, "handbooks", uid)
-    );
-    if (oldHbSnap.exists()) {
-      oldHandbookData = oldHbSnap.data() as Record<string, unknown>;
-    }
-    const subConfigs = [
-      { sub: "partner_notes", ownerField: "authorId" },
-      { sub: "memories", ownerField: "authorId" },
-      { sub: "visited_places", ownerField: "createdBy" },
-      { sub: "messages", ownerField: "senderId" },
-      { sub: "date_plans", ownerField: "createdBy" },
-      { sub: "bucket_list", ownerField: "createdBy" },
-      { sub: "milestones", ownerField: "createdBy" },
-    ] as const;
+    if (myExistingSpace && myExistingSpace.coupleStatus === "solo") {
+      const oldHbSnap = await getDoc(
+        doc(db, "couples", myExistingSpace.coupleId, "handbooks", uid)
+      );
+      if (oldHbSnap.exists()) {
+        oldHandbookData = oldHbSnap.data() as Record<string, unknown>;
+      }
+      const oldMoodSnap = await getDoc(
+        doc(db, "couples", myExistingSpace.coupleId, "daily_moods", uid)
+      );
+      if (oldMoodSnap.exists()) {
+        oldMoodData = oldMoodSnap.data() as Record<string, unknown>;
+      }
+      const subConfigs = [
+        { sub: "partner_notes", ownerField: "authorId" },
+        { sub: "memories", ownerField: "authorId" },
+        { sub: "visited_places", ownerField: "createdBy" },
+        { sub: "messages", ownerField: "senderId" },
+        { sub: "date_plans", ownerField: "createdBy" },
+        { sub: "bucket_list", ownerField: "createdBy" },
+        { sub: "milestones", ownerField: "createdBy" },
+        { sub: "expenses", ownerField: "createdBy" },
+      ] as const;
 
     for (const cfg of subConfigs) {
       const snap = await getDocs(
@@ -304,6 +312,16 @@ export async function joinFirebaseCoupleWithMerge(
                 { merge: true }
               );
               tx.delete(doc(db, "couples", currentCoupleId, "handbooks", uid));
+            }
+            if (oldMoodData) {
+              tx.set(
+                doc(db, "couples", targetCoupleRef.id, "daily_moods", uid),
+                oldMoodData,
+                { merge: true }
+              );
+              tx.delete(
+                doc(db, "couples", currentCoupleId, "daily_moods", uid)
+              );
             }
             for (const item of soloSubDocs) {
               tx.set(

@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Sun,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
@@ -26,7 +27,6 @@ import {
   sendMissYouPulse,
 } from "@/lib/chat/preview-store";
 import { calculateLoveDays } from "@/lib/date-planner/milestones";
-import { recordMyStreakActivity } from "@/lib/streak/daily-streak";
 import {
   countMissYouToday,
   sendCoupleMessage,
@@ -38,9 +38,28 @@ import {
   loadDatePlans,
   updateCoupleHeroSettings,
 } from "@/lib/firebase/dates";
+import {
+  computeExpenseSummary,
+  EXPENSES_UPDATED_EVENT,
+  formatVnd,
+  INITIAL_PREVIEW_EXPENSES,
+  loadPreviewExpenses,
+  subscribeExpenses,
+  type FirestoreExpense,
+} from "@/lib/firebase/expenses";
 import { loadCoupleHandbooks } from "@/lib/firebase/handbook";
 import { getUserSpace } from "@/lib/firebase/pairing";
+import {
+  recordCloudStreakActivity,
+  saveMyDailyMood,
+  subscribeCoupleMoods,
+  subscribeCoupleStreak,
+} from "@/lib/firebase/space-sync";
 import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
+import {
+  recordMyStreakActivity,
+  type CoupleStreakState,
+} from "@/lib/streak/daily-streak";
 
 const DEFAULT_COVER = "/images/demo/hero-sunset.jpg";
 const COVER_STORAGE_KEY = "smallthing_custom_cover";
@@ -85,11 +104,18 @@ export function BentoHub() {
   const [myMood, setMyMood] = useState<string>("Vui vẻ");
   const [moodNote, setMoodNote] = useState("");
   const [moodSaved, setMoodSaved] = useState(false);
+  const [partnerMoodStatus, setPartnerMoodStatus] = useState<string | null>(
+    null
+  );
+  const [cloudStreak, setCloudStreak] = useState<CoupleStreakState | null>(null);
+  const [expenses, setExpenses] = useState<FirestoreExpense[]>(
+    INITIAL_PREVIEW_EXPENSES
+  );
   const [streakOpen, setStreakOpen] = useState(false);
 
-  const streak = useCoupleStreak();
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const isLiveCloud = Boolean(authUid && coupleId);
+  const streak = useCoupleStreak(isLiveCloud ? cloudStreak : null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     try {
@@ -114,9 +140,15 @@ export function BentoHub() {
   useEffect(() => {
     if (isLiveCloud) return;
     const sync = () => setSentCount(countMyMissYouToday(loadMessages()));
+    const syncExp = () => setExpenses(loadPreviewExpenses());
     sync();
+    syncExp();
     window.addEventListener(CHAT_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(CHAT_UPDATED_EVENT, sync);
+    window.addEventListener(EXPENSES_UPDATED_EVENT, syncExp);
+    return () => {
+      window.removeEventListener(CHAT_UPDATED_EVENT, sync);
+      window.removeEventListener(EXPENSES_UPDATED_EVENT, syncExp);
+    };
   }, [isLiveCloud]);
 
   useEffect(() => {
@@ -124,15 +156,29 @@ export function BentoHub() {
     if (!isFirebaseConfigured() || !auth) return;
 
     let unsubMessages: (() => void) | null = null;
+    let unsubStreak: (() => void) | null = null;
+    let unsubMoods: (() => void) | null = null;
+    let unsubExpenses: (() => void) | null = null;
+
+    const cleanupSubs = () => {
+      if (unsubMessages) unsubMessages();
+      if (unsubStreak) unsubStreak();
+      if (unsubMoods) unsubMoods();
+      if (unsubExpenses) unsubExpenses();
+      unsubMessages = null;
+      unsubStreak = null;
+      unsubMoods = null;
+      unsubExpenses = null;
+    };
+
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
-      if (unsubMessages) {
-        unsubMessages();
-        unsubMessages = null;
-      }
+      cleanupSubs();
 
       if (!user) {
         setAuthUid(null);
         setCoupleId(null);
+        setCloudStreak(null);
+        setPartnerMoodStatus(null);
         setDigest(PREVIEW_DIGEST);
         return;
       }
@@ -148,6 +194,27 @@ export function BentoHub() {
       unsubMessages = subscribeCoupleMessages(space.coupleId, (msgs) => {
         setSentCount(countMissYouToday(msgs, user.uid));
       });
+      unsubStreak = subscribeCoupleStreak(
+        space.coupleId,
+        user.uid,
+        setCloudStreak
+      );
+      unsubMoods = subscribeCoupleMoods(
+        space.coupleId,
+        user.uid,
+        ({ mine, partner }) => {
+          if (mine) {
+            setMyMood(mine.mood);
+            setMoodNote(mine.note);
+          }
+          if (partner) {
+            setPartnerMoodStatus(
+              `${partner.authorName} · Đang ${partner.mood.toLowerCase()}`
+            );
+          }
+        }
+      );
+      unsubExpenses = subscribeExpenses(space.coupleId, setExpenses);
 
       try {
         const [hero, plans, hb] = await Promise.all([
@@ -209,7 +276,7 @@ export function BentoHub() {
 
     return () => {
       unsubAuth();
-      if (unsubMessages) unsubMessages();
+      cleanupSubs();
     };
   }, []);
 
@@ -234,10 +301,13 @@ export function BentoHub() {
     triggerFloatingHearts();
     recordMyStreakActivity();
     if (isLiveCloud && coupleId && authUid) {
-      await sendCoupleMessage(coupleId, authUid, authName, {
-        type: "miss_you",
-        content: `${authName} vừa gửi tín hiệu · Đang nhớ bạn`,
-      });
+      await Promise.all([
+        sendCoupleMessage(coupleId, authUid, authName, {
+          type: "miss_you",
+          content: `${authName} vừa gửi tín hiệu · Đang nhớ bạn`,
+        }),
+        recordCloudStreakActivity(coupleId, authUid),
+      ]);
       return;
     }
     const updated = sendMissYouPulse("Bạn");
@@ -316,17 +386,32 @@ export function BentoHub() {
     setMyMood(mood);
     persistMood(mood, moodNote);
     recordMyStreakActivity();
+    if (isLiveCloud && coupleId && authUid) {
+      void saveMyDailyMood(coupleId, authUid, authName, mood, moodNote);
+      void recordCloudStreakActivity(coupleId, authUid);
+    }
     setMoodSaved(true);
     setTimeout(() => setMoodSaved(false), 1600);
   };
 
   const handleSaveMoodNote = (e: React.FormEvent) => {
     e.preventDefault();
-    persistMood(myMood, moodNote.trim());
+    const cleaned = moodNote.trim();
+    persistMood(myMood, cleaned);
     recordMyStreakActivity();
+    if (isLiveCloud && coupleId && authUid) {
+      void saveMyDailyMood(coupleId, authUid, authName, myMood, cleaned);
+      void recordCloudStreakActivity(coupleId, authUid);
+    }
     setMoodSaved(true);
     setTimeout(() => setMoodSaved(false), 1600);
   };
+
+  const expenseSummary = computeExpenseSummary(
+    expenses,
+    isLiveCloud && authUid ? authUid : "me",
+    isLiveCloud ? "Người ấy" : "Minh Anh"
+  );
 
   const isCustom = coverSrc !== DEFAULT_COVER;
   const computedSummary = anniversaryDate
@@ -411,7 +496,7 @@ export function BentoHub() {
                 <h1 className="font-display flex items-baseline gap-1.5 leading-none">
                   <span className="tabular-nums text-[48px] font-extrabold tracking-[-0.03em] text-ink-primary">
                     {displayDays}
-                  </span>
+                  </span>{" "}
                   <span className="text-[17px] font-medium text-ink-secondary">
                     ngày bên nhau
                   </span>
@@ -492,7 +577,7 @@ export function BentoHub() {
               <p className="font-display text-sm font-semibold leading-snug">
                 Hoàng hôn Hồ Tây
               </p>
-              <p className="text-[11px] text-white/85">2 giờ trước · 2 react</p>
+              <p className="text-[11px] text-white/85">2 giờ trước · 2 lượt thả tim</p>
             </div>
           </Link>
 
@@ -566,7 +651,8 @@ export function BentoHub() {
                 className="h-1.5 w-1.5 rounded-full bg-sage"
               />
               <span>
-                {isLiveCloud ? "Người ấy · Đang kết nối" : "Minh Anh · Đang vui vẻ"}
+                {partnerMoodStatus ??
+                  (isLiveCloud ? "Người ấy · Đang kết nối" : "Minh Anh · Đang vui vẻ")}
               </span>
             </span>
           </div>
@@ -612,6 +698,33 @@ export function BentoHub() {
             </button>
           </form>
         </section>
+
+        {/* BENTO TILE 5 (2x1): Shared Couple Expenses Summary */}
+        <Link
+          href="/expenses"
+          className="bento-tile flex items-center justify-between gap-3 rounded-[24px] p-4 transition-colors hover:border-accent/40"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+              <Wallet className="h-5 w-5" strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                Chi tiêu tháng này
+              </p>
+              <p className="font-display tabular-nums text-base font-bold text-ink-primary">
+                {formatVnd(expenseSummary.totalSpent)}
+              </p>
+              <p className="truncate text-xs text-ink-secondary">
+                {expenseSummary.statusText}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-accent">
+            <span>Chi tiết</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
       </div>
 
       <BottomSheet
@@ -697,6 +810,9 @@ export function BentoHub() {
         open={streakOpen}
         onClose={() => setStreakOpen(false)}
         partnerName={isLiveCloud ? "Người ấy" : "Minh Anh"}
+        cloudStreak={isLiveCloud ? cloudStreak : null}
+        coupleId={coupleId}
+        authUid={authUid}
       />
     </>
   );
