@@ -298,11 +298,11 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       page.getByText(/Đang trong 7 ngày suy nghĩ lại/)
     ).toBeHidden();
 
-    await page.goto("/invite/LOVE7A");
+    await page.goto("/invite/K7M4P9XQ");
     await expect(
       page.getByRole("heading", { name: "Lời mời ghép đôi" })
     ).toBeVisible();
-    await expect(page.getByText("LOVE7A")).toBeVisible();
+    await expect(page.getByText("K7M4P9XQ")).toBeVisible();
 
     await page.goto("/login");
     await expect(

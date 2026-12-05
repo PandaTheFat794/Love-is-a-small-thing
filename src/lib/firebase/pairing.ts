@@ -184,7 +184,7 @@ export async function joinFirebaseCoupleWithMerge(
 
   const code = normalizeInviteCode(rawCode);
   if (!code) {
-    throw new Error("Mã mời phải gồm đúng 6 ký tự chữ hoặc số.");
+    throw new Error("Mã mời phải gồm đúng 8 ký tự chữ hoặc số.");
   }
 
   // Pre-load joining user's solo data (Firestore tx cannot run collection queries)
