@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   CalendarPlus,
   Check,
@@ -14,6 +15,9 @@ import {
   Square,
   Sun,
 } from "lucide-react";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { buildGoogleCalendarUrl } from "@/lib/date-planner/ics";
+import { calculateDaysUntilDate } from "@/lib/date-planner/milestones";
 import {
   generateDateSuggestions,
   type DateMood,
@@ -28,6 +32,19 @@ import {
   type DateWeatherForecast,
   type WeatherVerdict,
 } from "@/lib/date-planner/weather";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import {
+  createBucketItem,
+  createDatePlan,
+  createMilestone,
+  loadBucketList,
+  loadDatePlans,
+  loadMilestones,
+  updateDatePlan,
+} from "@/lib/firebase/dates";
+import { loadCoupleHandbooks } from "@/lib/firebase/handbook";
+import { createMemory } from "@/lib/firebase/memories";
+import { getUserSpace } from "@/lib/firebase/pairing";
 import { t } from "@/lib/i18n";
 
 type DatesTab = "plans" | "suggest" | "bucket" | "milestones";
@@ -42,6 +59,20 @@ interface UpcomingDatePlan {
   statusLabel: string;
   itinerary: ItineraryStop[];
   checklist: { id: string; text: string; done: boolean }[];
+}
+
+interface BucketItem {
+  id: string;
+  title: string;
+  category: string;
+  note: string;
+}
+
+interface MilestoneItem {
+  id: string;
+  title: string;
+  dateLabel: string;
+  remaining: string;
 }
 
 const SAMPLE_HANDBOOK_CONTEXT: HandbookContext = {
@@ -82,7 +113,7 @@ const INITIAL_ITINERARY: ItineraryStop[] = [
   },
 ];
 
-const BUCKET_ITEMS = [
+const INITIAL_BUCKET_ITEMS: BucketItem[] = [
   {
     id: "b1",
     title: "Cùng tự làm gốm 1 buổi chiều ở Bát Tràng",
@@ -103,7 +134,7 @@ const BUCKET_ITEMS = [
   },
 ];
 
-const MILESTONES = [
+const INITIAL_MILESTONES: MilestoneItem[] = [
   {
     id: "ms1",
     title: "Kỷ niệm 1 năm bên nhau",
@@ -140,8 +171,22 @@ function getWeatherStyle(verdict: WeatherVerdict) {
   }
 }
 
+function splitCsvOrDots(value: string): string[] {
+  return value
+    .split(/[,·]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export function DatesPreview() {
   const defaultDate = useMemo(() => getDefaultFutureDate(2), []);
+  const [authUid, setAuthUid] = useState<string | null>(null);
+  const [authName, setAuthName] = useState("Bạn");
+  const [coupleId, setCoupleId] = useState<string | null>(null);
+  const [handbookCtx, setHandbookCtx] = useState<HandbookContext>(
+    SAMPLE_HANDBOOK_CONTEXT
+  );
+
   const [activeTab, setActiveTab] = useState<DatesTab>("plans");
   const [cityId, setCityId] = useState<string>("hanoi");
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
@@ -170,6 +215,11 @@ export function DatesPreview() {
     },
   ]);
 
+  const [bucketItems, setBucketItems] =
+    useState<BucketItem[]>(INITIAL_BUCKET_ITEMS);
+  const [milestones, setMilestones] =
+    useState<MilestoneItem[]>(INITIAL_MILESTONES);
+
   // "+ Lên lịch" form state
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -177,7 +227,98 @@ export function DatesPreview() {
   const [draftTime, setDraftTime] = useState("19:00");
   const [draftLocation, setDraftLocation] = useState("");
   const [draftNote, setDraftNote] = useState("");
+  const [createFormError, setCreateFormError] = useState<string | null>(null);
+
+  // Bucket creation form state
+  const [showBucketForm, setShowBucketForm] = useState(false);
+  const [bucketTitle, setBucketTitle] = useState("");
+  const [bucketCategory, setBucketCategory] = useState("Đi chơi");
+  const [bucketNote, setBucketNote] = useState("");
+  const [bucketError, setBucketError] = useState<string | null>(null);
+
+  // Milestone creation form state
+  const [showMilestoneForm, setShowMilestoneForm] = useState(false);
+  const [msTitle, setMsTitle] = useState("");
+  const [msDate, setMsDate] = useState("");
+  const [msYearly, setMsYearly] = useState(true);
+  const [msError, setMsError] = useState<string | null>(null);
+
+  const [savedAsMemory, setSavedAsMemory] = useState(false);
   const [appliedBanner, setAppliedBanner] = useState<string | null>(null);
+
+  const isLiveCloud = Boolean(authUid && coupleId);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!isFirebaseConfigured() || !auth) return;
+
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setAuthUid(null);
+        setCoupleId(null);
+        return;
+      }
+
+      const space = await getUserSpace(user.uid);
+      if (!space) return;
+
+      setAuthUid(user.uid);
+      setAuthName(space.displayName || "Bạn");
+      setCoupleId(space.coupleId);
+
+      try {
+        const [cloudPlans, cloudBucket, cloudMilestones, hbResult] =
+          await Promise.all([
+            loadDatePlans(space.coupleId),
+            loadBucketList(space.coupleId),
+            loadMilestones(space.coupleId),
+            loadCoupleHandbooks(space.coupleId, user.uid, space.displayName),
+          ]);
+
+        setPlans(cloudPlans);
+        setBucketItems(
+          cloudBucket.map((b) => ({
+            id: b.id,
+            title: b.title,
+            category: b.category,
+            note: b.note,
+          }))
+        );
+        setMilestones(
+          cloudMilestones.map((ms) => {
+            const parts = ms.milestoneDate.split("-");
+            const dateLabel =
+              parts.length === 3 ? `${parts[2]}/${parts[1]}` : ms.milestoneDate;
+            const remaining = calculateDaysUntilDate(
+              ms.milestoneDate,
+              ms.isRecurringYearly
+            ).label;
+            return {
+              id: ms.id,
+              title: ms.title,
+              dateLabel,
+              remaining,
+            };
+          })
+        );
+
+        const targetHb = hbResult.partner ?? hbResult.mine;
+        setHandbookCtx({
+          allergies: splitCsvOrDots(targetHb.allergies),
+          dislikes: splitCsvOrDots(targetHb.dislikes),
+          favoriteFoods: splitCsvOrDots(targetHb.foods),
+          favoriteDrinks: targetHb.drinks.map((d) =>
+            d.detail ? `${d.name} · ${d.detail}` : d.name
+          ),
+          hobbies: splitCsvOrDots(targetHb.hobbies),
+        });
+      } catch {
+        // Keep current state on transient failure
+      }
+    });
+
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     if (weatherMode !== "live") return;
@@ -225,7 +366,7 @@ export function DatesPreview() {
     return {
       verdict: "unavailable",
       label: loadingWeather ? "Đang tải..." : "Chưa có dự báo",
-      summary: "Đang kết nối Open-Meteo",
+      summary: "Đang xem dự báo thời tiết",
       advice: "Có thể thử chuyển thời tiết ở mục Gợi ý.",
       tempMinC: null,
       tempMaxC: null,
@@ -246,99 +387,261 @@ export function DatesPreview() {
         timeOfDay,
         mood,
         weatherVerdict: effectiveWeather.verdict,
-        handbook: SAMPLE_HANDBOOK_CONTEXT,
+        handbook: handbookCtx,
       }),
-    [cityId, timeOfDay, mood, effectiveWeather.verdict]
+    [cityId, timeOfDay, mood, effectiveWeather.verdict, handbookCtx]
   );
 
-  const toggleChecklistItem = (planId: string, itemId: string) => {
+  const toggleChecklistItem = async (planId: string, itemId: string) => {
+    let updatedChecklist: { id: string; text: string; done: boolean }[] | null =
+      null;
     setPlans((prev) =>
-      prev.map((plan) =>
-        plan.id === planId
-          ? {
-              ...plan,
-              checklist: plan.checklist.map((item) =>
-                item.id === itemId ? { ...item, done: !item.done } : item
-              ),
-            }
-          : plan
-      )
+      prev.map((plan) => {
+        if (plan.id !== planId) return plan;
+        updatedChecklist = plan.checklist.map((item) =>
+          item.id === itemId ? { ...item, done: !item.done } : item
+        );
+        return { ...plan, checklist: updatedChecklist };
+      })
     );
+
+    if (isLiveCloud && coupleId && updatedChecklist) {
+      await updateDatePlan(coupleId, planId, { checklist: updatedChecklist });
+    }
   };
 
-  const handleApplySuggestion = (suggestion: DateSuggestion) => {
+  const handleApplySuggestion = async (suggestion: DateSuggestion) => {
     const firstPlace = suggestion.itinerary[0]?.place ?? suggestion.cityLabel;
-    setPlans((prev) => {
-      const [first, ...rest] = prev;
-      const updatedFirst: UpcomingDatePlan = {
-        ...(first ?? {
-          id: `plan-${Date.now()}`,
-          statusLabel: "Đã chốt",
+    const newLocation = `${firstPlace} · ${suggestion.cityLabel}`;
+    const newChecklist = suggestion.checklist.map((text, idx) => ({
+      id: `applied-${suggestion.id}-${idx}`,
+      text,
+      done: false,
+    }));
+
+    if (isLiveCloud && coupleId && authUid) {
+      if (plans[0]) {
+        const targetId = plans[0].id;
+        await updateDatePlan(coupleId, targetId, {
+          title: suggestion.title,
+          location: newLocation,
+          date: selectedDate,
+          itinerary: suggestion.itinerary,
+          checklist: newChecklist,
+        });
+        setPlans((prev) => [
+          {
+            ...prev[0]!,
+            title: suggestion.title,
+            location: newLocation,
+            date: selectedDate,
+            itinerary: suggestion.itinerary,
+            checklist: newChecklist,
+          },
+          ...prev.slice(1),
+        ]);
+      } else {
+        const created = await createDatePlan(coupleId, authUid, {
+          title: suggestion.title,
+          location: newLocation,
+          date: selectedDate,
           time: suggestion.itinerary[0]?.time ?? "19:00",
-        }),
-        title: suggestion.title,
-        location: `${firstPlace} · ${suggestion.cityLabel}`,
-        date: selectedDate,
-        itinerary: suggestion.itinerary,
-        checklist: suggestion.checklist.map((text, idx) => ({
-          id: `applied-${suggestion.id}-${idx}`,
-          text,
-          done: false,
-        })),
-      };
-      return [updatedFirst, ...rest];
-    });
+          statusLabel: "Đã chốt",
+          itinerary: suggestion.itinerary,
+          checklist: newChecklist,
+        });
+        setPlans([created]);
+      }
+    } else {
+      setPlans((prev) => {
+        const [first, ...rest] = prev;
+        const updatedFirst: UpcomingDatePlan = {
+          ...(first ?? {
+            id: `plan-${Date.now()}`,
+            statusLabel: "Đã chốt",
+            time: suggestion.itinerary[0]?.time ?? "19:00",
+          }),
+          title: suggestion.title,
+          location: newLocation,
+          date: selectedDate,
+          itinerary: suggestion.itinerary,
+          checklist: newChecklist,
+        };
+        return [updatedFirst, ...rest];
+      });
+    }
+
     setAppliedBanner(`Đã áp dụng "${suggestion.title}" vào lịch hẹn.`);
     setActiveTab("plans");
     setTimeout(() => setAppliedBanner(null), 4000);
   };
 
-  const handleCreatePlan = (e: React.FormEvent) => {
+  const handleCreatePlan = async (e: React.FormEvent) => {
     e.preventDefault();
     const title = draftTitle.trim();
-    if (!title) return;
+    if (!title) {
+      setCreateFormError("Vui lòng nhập tên buổi hẹn.");
+      return;
+    }
+    setCreateFormError(null);
 
     const cityLabel =
       SUPPORTED_CITIES.find((c) => c.id === cityId)?.label ?? "Hà Nội";
     const place = draftLocation.trim() || cityLabel;
+    const itinerary = [
+      {
+        time: draftTime,
+        title,
+        place,
+        note: draftNote.trim() || "Buổi hẹn do hai đứa tự lên lịch.",
+        isIndoor: false,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          place
+        )}`,
+      },
+    ];
+    const checklist = [
+      {
+        id: `chk-${Date.now()}`,
+        text: draftNote.trim() || "Nhắn nhau trước giờ hẹn 30 phút",
+        done: false,
+      },
+    ];
 
-    const newPlan: UpcomingDatePlan = {
-      id: `plan-${Date.now()}`,
-      title,
-      location: place,
-      date: draftDate,
-      time: draftTime,
-      statusLabel: "Đã lên lịch",
-      itinerary: [
-        {
-          time: draftTime,
-          title,
-          place,
-          note: draftNote.trim() || "Buổi hẹn mới tạo của hai người.",
-          isIndoor: true,
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-            place
-          )}`,
-        },
-      ],
-      checklist: [
-        { id: `chk-${Date.now()}`, text: "Nhắn nhắc giờ hẹn trước 1 ngày", done: false },
-      ],
-    };
+    let created: UpcomingDatePlan;
+    if (isLiveCloud && coupleId && authUid) {
+      created = await createDatePlan(coupleId, authUid, {
+        title,
+        location: place,
+        date: draftDate,
+        time: draftTime,
+        statusLabel: "Đã lên lịch",
+        itinerary,
+        checklist,
+      });
+    } else {
+      created = {
+        id: `plan-${Date.now()}`,
+        title,
+        location: place,
+        date: draftDate,
+        time: draftTime,
+        statusLabel: "Đã lên lịch",
+        itinerary,
+        checklist,
+      };
+    }
 
-    setPlans((prev) => [newPlan, ...prev]);
-    setSelectedDate(draftDate);
+    setPlans((prev) => [created, ...prev]);
     setDraftTitle("");
     setDraftLocation("");
     setDraftNote("");
     setShowCreateForm(false);
     setActiveTab("plans");
-    setAppliedBanner(`Đã lên lịch "${title}".`);
+    setAppliedBanner(`Đã thêm lịch hẹn "${title}".`);
     setTimeout(() => setAppliedBanner(null), 4000);
+  };
+
+  const handleSaveCompletedAsMemory = async () => {
+    if (isLiveCloud && coupleId && authUid) {
+      await createMemory(
+        coupleId,
+        authUid,
+        authName,
+        "/images/demo/avatar-mine.jpg",
+        {
+          title: "Triển lãm tranh màu nước",
+          content: "Lưu từ buổi hẹn đã hoàn thành tại Phố Hàng Bài.",
+          location: "Phố Hàng Bài",
+          image: "/images/demo/rainy-evening.jpg",
+          isPrivate: false,
+        }
+      );
+    }
+    setSavedAsMemory(true);
+    setAppliedBanner("Đã lưu buổi hẹn thành một kỷ niệm mới!");
+    setTimeout(() => setAppliedBanner(null), 4000);
+  };
+
+  const handleCreateBucket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bucketTitle.trim()) {
+      setBucketError("Vui lòng nhập điều hai bạn muốn làm.");
+      return;
+    }
+    setBucketError(null);
+
+    let created: BucketItem;
+    if (isLiveCloud && coupleId && authUid) {
+      const saved = await createBucketItem(coupleId, authUid, {
+        title: bucketTitle.trim(),
+        category: bucketCategory,
+        note: bucketNote.trim() || "Ý tưởng hẹn hò mới.",
+      });
+      created = {
+        id: saved.id,
+        title: saved.title,
+        category: saved.category,
+        note: saved.note,
+      };
+    } else {
+      created = {
+        id: `b-${Date.now()}`,
+        title: bucketTitle.trim(),
+        category: bucketCategory,
+        note: bucketNote.trim() || "Ý tưởng hẹn hò mới.",
+      };
+    }
+
+    setBucketItems((prev) => [created, ...prev]);
+    setBucketTitle("");
+    setBucketNote("");
+    setShowBucketForm(false);
+  };
+
+  const handleCreateMilestone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msTitle.trim()) {
+      setMsError("Vui lòng nhập tên mốc nhớ.");
+      return;
+    }
+    if (!msDate.trim()) {
+      setMsError("Vui lòng chọn ngày mốc nhớ.");
+      return;
+    }
+    setMsError(null);
+
+    const parts = msDate.split("-");
+    const dateLabel = parts.length === 3 ? `${parts[2]}/${parts[1]}` : msDate;
+    const remaining = calculateDaysUntilDate(msDate, msYearly).label;
+
+    let createdId = `ms-${Date.now()}`;
+    if (isLiveCloud && coupleId && authUid) {
+      const saved = await createMilestone(coupleId, authUid, {
+        title: msTitle.trim(),
+        milestoneDate: msDate,
+        isRecurringYearly: msYearly,
+      });
+      createdId = saved.id;
+    }
+
+    setMilestones((prev) => [
+      {
+        id: createdId,
+        title: msTitle.trim(),
+        dateLabel,
+        remaining,
+      },
+      ...prev,
+    ]);
+    setMsTitle("");
+    setMsDate("");
+    setShowMilestoneForm(false);
   };
 
   const openScheduleFromBucket = (title: string) => {
     setDraftTitle(title);
+    setCreateFormError(null);
     setShowCreateForm(true);
     setActiveTab("plans");
   };
@@ -348,7 +651,7 @@ export function DatesPreview() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex items-center justify-between gap-2">
         <h1 className="font-serif text-[26px] font-semibold tracking-[-0.02em] text-ink-primary">
           {t("dates.title")}
         </h1>
@@ -362,23 +665,30 @@ export function DatesPreview() {
         </button>
       </header>
 
-      {/* Inline "+ Lên lịch" Creation Form */}
-      {showCreateForm && (
+      {/* Bottom Sheet "+ Lên lịch" Creation Form */}
+      <BottomSheet
+        open={showCreateForm}
+        onClose={() => {
+          setShowCreateForm(false);
+          setCreateFormError(null);
+        }}
+        title="Tạo lịch hẹn mới"
+      >
         <form
+          noValidate
           onSubmit={handleCreatePlan}
-          className="paper-card space-y-3 rounded-[24px] p-4"
+          className="space-y-3 text-xs"
         >
-          <p className="font-serif text-base font-semibold text-ink-primary">
-            Tạo lịch hẹn mới
-          </p>
           <input
             type="text"
-            required
             aria-label="Tên buổi hẹn"
             value={draftTitle}
-            onChange={(e) => setDraftTitle(e.target.value)}
+            onChange={(e) => {
+              setDraftTitle(e.target.value);
+              if (createFormError) setCreateFormError(null);
+            }}
             placeholder="Tên buổi hẹn (vd: Xem phim tối thứ 6)"
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -402,7 +712,7 @@ export function DatesPreview() {
             value={draftLocation}
             onChange={(e) => setDraftLocation(e.target.value)}
             placeholder="Địa điểm (vd: Rạp CGV Vincom Bà Triệu)"
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
           <input
             type="text"
@@ -410,12 +720,20 @@ export function DatesPreview() {
             value={draftNote}
             onChange={(e) => setDraftNote(e.target.value)}
             placeholder="Ghi chú chuẩn bị..."
-            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
-          <div className="flex justify-end gap-2">
+          {createFormError && (
+            <p role="alert" className="text-xs font-medium text-accent">
+              {createFormError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
-              onClick={() => setShowCreateForm(false)}
+              onClick={() => {
+                setShowCreateForm(false);
+                setCreateFormError(null);
+              }}
               className="rounded-full px-3.5 py-2 text-xs font-medium text-ink-secondary"
             >
               Hủy
@@ -428,13 +746,13 @@ export function DatesPreview() {
             </button>
           </div>
         </form>
-      )}
+      </BottomSheet>
 
-      {/* Clean 4-tab underline bar */}
+      {/* Frosted Rose Segmented 4-Tab Bar */}
       <div
         role="tablist"
         aria-label="Mục hẹn hò"
-        className="grid grid-cols-4 border-b border-paper-border"
+        className="bento-tile grid grid-cols-4 gap-1 rounded-full p-1"
       >
         {(
           [
@@ -452,10 +770,10 @@ export function DatesPreview() {
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
-              className={`-mb-px border-b-2 px-1 py-2.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-1 py-2 text-xs font-semibold transition-all ${
                 selected
-                  ? "border-accent text-ink-primary"
-                  : "border-transparent text-ink-muted hover:text-ink-primary"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               {tab.label}
@@ -473,137 +791,181 @@ export function DatesPreview() {
 
       {activeTab === "plans" && (
         <div className="space-y-5">
-          {plans.map((plan, planIdx) => (
-            <article
-              key={plan.id}
-              className="paper-card rounded-[24px] p-5 space-y-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h2 className="font-serif text-[19px] font-semibold leading-snug text-ink-primary">
-                    {plan.title}
-                  </h2>
-                  <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
-                    <span>{plan.location}</span>
-                  </p>
-                  <p className="tabular-nums text-xs text-ink-muted">
-                    {plan.date} · {plan.time}
-                  </p>
-                </div>
-                <span className="shrink-0 text-xs font-semibold text-sage">
-                  {plan.statusLabel}
-                </span>
-              </div>
+          {plans.length === 0 ? (
+            <div className="paper-card rounded-[24px] p-5 text-center space-y-2">
+              <p className="font-serif text-lg font-semibold text-ink-primary">
+                Chưa có lịch hẹn nào
+              </p>
+              <p className="text-xs text-ink-secondary">
+                Bấm &ldquo;Lên lịch&rdquo; ở góc trên hoặc sang tab Gợi ý để
+                tạo buổi hẹn đầu tiên nhé.
+              </p>
+            </div>
+          ) : (
+            plans.map((plan, planIdx) => {
+              const icsHref = `/api/dates/ics?id=${encodeURIComponent(
+                plan.id
+              )}&title=${encodeURIComponent(
+                plan.title
+              )}&date=${encodeURIComponent(plan.date)}&time=${encodeURIComponent(
+                plan.time
+              )}&location=${encodeURIComponent(plan.location)}`;
+              const gcalHref = buildGoogleCalendarUrl({
+                id: plan.id,
+                title: plan.title,
+                date: plan.date,
+                time: plan.time,
+                location: plan.location,
+              });
 
-              {planIdx === 0 && (
-                <div className="flex items-center justify-between gap-2 border-y border-paper-border py-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <WeatherIcon
-                      className={`h-4 w-4 shrink-0 ${weatherStyle.tone}`}
-                    />
-                    <span className={`font-semibold ${weatherStyle.tone}`}>
-                      {effectiveWeather.label}
+              return (
+                <article
+                  key={plan.id}
+                  className="bento-tile overflow-hidden rounded-[24px]"
+                >
+                  {/* Boarding-Pass Rose Gradient Top Strip */}
+                  <div className="hero-rose-gradient flex items-center justify-between gap-2 px-4 py-3 text-white">
+                    <span className="tabular-nums text-[11px] font-semibold uppercase tracking-[0.05em]">
+                      {plan.date} · {plan.time}
                     </span>
-                    {effectiveWeather.tempMinC !== null &&
-                      effectiveWeather.tempMaxC !== null && (
-                        <span className="tabular-nums text-ink-secondary">
-                          {effectiveWeather.tempMinC}–
-                          {effectiveWeather.tempMaxC}°C · Mưa{" "}
-                          {effectiveWeather.rainProbPct ?? 0}%
-                        </span>
-                      )}
+                    <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-semibold text-sage">
+                      {plan.statusLabel}
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("suggest")}
-                    className="shrink-0 font-semibold text-accent hover:underline"
-                  >
-                    Gợi ý →
-                  </button>
-                </div>
-              )}
 
-              {/* Minimal Vertical Itinerary */}
-              <div className="space-y-2.5">
-                <p className="text-xs font-semibold text-ink-secondary">
-                  Lịch trình theo giờ
-                </p>
-                <ol className="space-y-3 border-l border-paper-border-strong pl-4">
-                  {plan.itinerary.map((stop, idx) => (
-                    <li key={`${stop.time}-${idx}`} className="relative">
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-accent"
-                      />
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-semibold text-ink-primary">
-                            <span className="tabular-nums mr-1.5 text-accent">
-                              {stop.time}
+                  <div className="space-y-3.5 p-4">
+                    <div className="space-y-1">
+                      <h2 className="font-display text-[19px] font-semibold leading-snug text-ink-primary">
+                        {plan.title}
+                      </h2>
+                      <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
+                        <span>{plan.location}</span>
+                      </p>
+                    </div>
+
+                  {planIdx === 0 && (
+                    <div className="flex items-center justify-between gap-2 border-y border-paper-border py-3 text-xs">
+                      <div className="flex items-center gap-2">
+                        <WeatherIcon
+                          className={`h-4 w-4 shrink-0 ${weatherStyle.tone}`}
+                        />
+                        <span className={`font-semibold ${weatherStyle.tone}`}>
+                          {effectiveWeather.label}
+                        </span>
+                        {effectiveWeather.tempMinC !== null &&
+                          effectiveWeather.tempMaxC !== null && (
+                            <span className="tabular-nums text-ink-secondary">
+                              {effectiveWeather.tempMinC}–
+                              {effectiveWeather.tempMaxC}°C · Mưa{" "}
+                              {effectiveWeather.rainProbPct ?? 0}%
                             </span>
-                            {stop.title}
-                          </p>
-                          <p className="text-[11px] text-ink-secondary">
-                            {stop.place}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-ink-muted">
-                            {stop.note}
-                          </p>
-                        </div>
-                        <a
-                          href={stop.mapsUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-ink-secondary hover:text-accent"
-                        >
-                          <span>Maps</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
+                          )}
                       </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              {/* Clean Checklist */}
-              <div className="space-y-2 border-t border-paper-border pt-3.5">
-                <ul className="space-y-2">
-                  {plan.checklist.map((item) => (
-                    <li key={item.id}>
                       <button
                         type="button"
-                        onClick={() => toggleChecklistItem(plan.id, item.id)}
-                        className="flex w-full items-center gap-2.5 text-left text-xs"
+                        onClick={() => setActiveTab("suggest")}
+                        className="shrink-0 font-semibold text-accent hover:underline"
                       >
-                        {item.done ? (
-                          <CheckSquare className="h-4 w-4 shrink-0 text-sage" />
-                        ) : (
-                          <Square className="h-4 w-4 shrink-0 text-ink-muted" />
-                        )}
-                        <span
-                          className={
-                            item.done
-                              ? "text-ink-muted line-through"
-                              : "text-ink-primary"
-                          }
-                        >
-                          {item.text}
-                        </span>
+                        Gợi ý →
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                    </div>
+                  )}
 
-              <div className="border-t border-paper-border pt-3">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
-                  <CalendarPlus className="h-3.5 w-3.5 text-accent" />
-                  {t("dates.exportCalendar")}
-                </span>
-              </div>
-            </article>
-          ))}
+                  {/* Minimal Vertical Itinerary */}
+                  <ol className="space-y-2.5 border-l border-paper-border-strong pl-4">
+                      {plan.itinerary.map((stop, idx) => (
+                        <li key={`${stop.time}-${idx}`} className="relative">
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-accent"
+                          />
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-semibold text-ink-primary">
+                                <span className="tabular-nums mr-1.5 text-accent">
+                                  {stop.time}
+                                </span>
+                                {stop.title}
+                              </p>
+                              <p className="text-[11px] text-ink-secondary">
+                                {stop.place}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-ink-muted">
+                                {stop.note}
+                              </p>
+                            </div>
+                            <a
+                              href={stop.mapsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-ink-secondary hover:text-accent"
+                            >
+                              <span>Maps</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+
+                  {/* Clean Checklist */}
+                  <div className="space-y-2 border-t border-paper-border pt-3.5">
+                    <ul className="space-y-2">
+                      {plan.checklist.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void toggleChecklistItem(plan.id, item.id)
+                            }
+                            className="flex w-full items-center gap-2.5 text-left text-xs"
+                          >
+                            {item.done ? (
+                              <CheckSquare className="h-4 w-4 shrink-0 text-sage" />
+                            ) : (
+                              <Square className="h-4 w-4 shrink-0 text-ink-muted" />
+                            )}
+                            <span
+                              className={
+                                item.done
+                                  ? "text-ink-muted line-through"
+                                  : "text-ink-primary"
+                              }
+                            >
+                              {item.text}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Perforated Ticket Divider */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-paper-border-strong pt-3">
+                    <a
+                      href={icsHref}
+                      download={`hen-ho-${plan.date}.ics`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-paper-soft px-3 py-1.5 text-xs font-semibold text-ink-primary hover:text-accent"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5 text-accent" />
+                      <span>{t("dates.exportCalendar")}</span>
+                    </a>
+                    <a
+                      href={gcalHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover"
+                    >
+                      <span>Google Calendar</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                  </div>
+                </article>
+              );
+            })
+          )}
 
           {/* Completed Date Row */}
           <div className="flex items-center justify-between gap-3 border-t border-paper-border pt-4">
@@ -615,10 +977,17 @@ export function DatesPreview() {
                 22/11 · Phố Hàng Bài
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-white">
+            <button
+              type="button"
+              disabled={savedAsMemory}
+              onClick={() => void handleSaveCompletedAsMemory()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:bg-sage"
+            >
               <Sparkles className="h-3.5 w-3.5" />
-              {t("dates.saveAsMemory")}
-            </span>
+              <span>
+                {savedAsMemory ? "Đã lưu kỷ niệm" : t("dates.saveAsMemory")}
+              </span>
+            </button>
           </div>
         </div>
       )}
@@ -702,14 +1071,6 @@ export function DatesPreview() {
                   <WeatherIcon className={`h-4 w-4 ${weatherStyle.tone}`} />
                   <span className={`font-semibold ${weatherStyle.tone}`}>
                     {effectiveWeather.label}
-                  </span>
-                  <span className="text-ink-muted">
-                    ·{" "}
-                    {effectiveWeather.source === "open-meteo"
-                      ? "Open-Meteo"
-                      : effectiveWeather.source === "simulation"
-                        ? "Giả lập"
-                        : "Dự phòng"}
                   </span>
                 </div>
                 <p className="text-xs font-medium text-ink-primary">
@@ -826,7 +1187,7 @@ export function DatesPreview() {
 
                 <button
                   type="button"
-                  onClick={() => handleApplySuggestion(suggestion)}
+                  onClick={() => void handleApplySuggestion(suggestion)}
                   className="inline-flex w-full items-center justify-center rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
                 >
                   Áp dụng vào Lịch hẹn
@@ -838,52 +1199,217 @@ export function DatesPreview() {
       )}
 
       {activeTab === "bucket" && (
-        <div className="divide-y divide-paper-border border-y border-paper-border">
-          {BUCKET_ITEMS.map((item) => (
-            <article key={item.id} className="space-y-1.5 py-3.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-serif text-[16px] font-semibold text-ink-primary">
-                  {item.title}
-                </h2>
-                <span className="shrink-0 text-[11px] text-ink-muted">
-                  {item.category}
-                </span>
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowBucketForm((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full border border-paper-border-strong bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary hover:border-accent hover:text-accent"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Thêm ý tưởng</span>
+            </button>
+          </div>
+
+          <BottomSheet
+            open={showBucketForm}
+            onClose={() => {
+              setShowBucketForm(false);
+              setBucketError(null);
+            }}
+            title="Thêm ý tưởng mới"
+          >
+            <form
+              noValidate
+              onSubmit={handleCreateBucket}
+              className="space-y-3 text-xs"
+            >
+              <input
+                type="text"
+                value={bucketTitle}
+                onChange={(e) => {
+                  setBucketTitle(e.target.value);
+                  if (bucketError) setBucketError(null);
+                }}
+                placeholder="Điều hai đứa muốn làm cùng nhau..."
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
+              />
+              <div className="grid grid-cols-3 gap-2">
+                <select
+                  aria-label="Nhóm ý tưởng"
+                  value={bucketCategory}
+                  onChange={(e) => setBucketCategory(e.target.value)}
+                  className="rounded-xl border border-paper-border-strong bg-paper-bg px-2 py-2 text-xs text-ink-primary"
+                >
+                  <option value="Đi chơi">Đi chơi</option>
+                  <option value="Ăn uống">Ăn uống</option>
+                  <option value="Ở nhà">Ở nhà</option>
+                  <option value="Du lịch">Du lịch</option>
+                </select>
+                <input
+                  type="text"
+                  value={bucketNote}
+                  onChange={(e) => setBucketNote(e.target.value)}
+                  placeholder="Ghi chú nhỏ..."
+                  className="col-span-2 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+                />
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-ink-secondary">{item.note}</p>
+              {bucketError && (
+                <p role="alert" className="font-medium text-accent">
+                  {bucketError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => openScheduleFromBucket(item.title)}
-                  className="shrink-0 text-xs font-semibold text-accent hover:underline"
+                  onClick={() => {
+                    setShowBucketForm(false);
+                    setBucketError(null);
+                  }}
+                  className="rounded-full px-3 py-1.5 text-ink-muted"
                 >
-                  Lên lịch →
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-accent px-4 py-1.5 font-semibold text-white"
+                >
+                  Lưu ý tưởng
                 </button>
               </div>
-            </article>
-          ))}
+            </form>
+          </BottomSheet>
+
+          <div className="divide-y divide-paper-border border-y border-paper-border">
+            {bucketItems.map((item) => (
+              <article key={item.id} className="space-y-1.5 py-3.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-serif text-[16px] font-semibold text-ink-primary">
+                    {item.title}
+                  </h2>
+                  <span className="shrink-0 text-[11px] text-ink-muted">
+                    {item.category}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-ink-secondary">{item.note}</p>
+                  <button
+                    type="button"
+                    onClick={() => openScheduleFromBucket(item.title)}
+                    className="shrink-0 text-xs font-semibold text-accent hover:underline"
+                  >
+                    Lên lịch →
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       )}
 
       {activeTab === "milestones" && (
-        <div className="divide-y divide-paper-border border-y border-paper-border">
-          {MILESTONES.map((ms) => (
-            <article
-              key={ms.id}
-              className="flex items-center justify-between gap-3 py-4"
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowMilestoneForm((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full border border-paper-border-strong bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary hover:border-accent hover:text-accent"
             >
-              <div>
-                <h2 className="font-serif text-[16px] font-semibold text-ink-primary">
-                  {ms.title}
-                </h2>
-                <p className="tabular-nums text-xs text-ink-muted">
-                  {ms.dateLabel}
-                </p>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Thêm mốc nhớ</span>
+            </button>
+          </div>
+
+          <BottomSheet
+            open={showMilestoneForm}
+            onClose={() => {
+              setShowMilestoneForm(false);
+              setMsError(null);
+            }}
+            title="Thêm mốc nhớ"
+          >
+            <form
+              noValidate
+              onSubmit={handleCreateMilestone}
+              className="space-y-3 text-xs"
+            >
+              <input
+                type="text"
+                value={msTitle}
+                onChange={(e) => {
+                  setMsTitle(e.target.value);
+                  if (msError) setMsError(null);
+                }}
+                placeholder="Tên mốc nhớ (vd: Kỷ niệm 2 năm)"
+                className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="Ngày mốc nhớ"
+                  value={msDate}
+                  onChange={(e) => {
+                    setMsDate(e.target.value);
+                    if (msError) setMsError(null);
+                  }}
+                  className="tabular-nums min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-xs text-ink-primary outline-none focus:border-accent"
+                />
+                <label className="inline-flex shrink-0 items-center gap-1.5 text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    checked={msYearly}
+                    onChange={(e) => setMsYearly(e.target.checked)}
+                    className="accent-accent"
+                  />
+                  <span>Lặp mỗi năm</span>
+                </label>
               </div>
-              <span className="tabular-nums text-xs font-semibold text-accent">
-                {ms.remaining}
-              </span>
-            </article>
-          ))}
+              {msError && (
+                <p role="alert" className="font-medium text-accent">
+                  {msError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMilestoneForm(false);
+                    setMsError(null);
+                  }}
+                  className="rounded-full px-3 py-1.5 text-ink-muted"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full bg-accent px-4 py-1.5 font-semibold text-white"
+                >
+                  Lưu mốc nhớ
+                </button>
+              </div>
+            </form>
+          </BottomSheet>
+
+          <div className="divide-y divide-paper-border border-y border-paper-border">
+            {milestones.map((ms) => (
+              <article
+                key={ms.id}
+                className="flex items-center justify-between gap-3 py-4"
+              >
+                <div>
+                  <h2 className="font-serif text-[16px] font-semibold text-ink-primary">
+                    {ms.title}
+                  </h2>
+                  <p className="tabular-nums text-xs text-ink-muted">
+                    {ms.dateLabel}
+                  </p>
+                </div>
+                <span className="tabular-nums text-xs font-semibold text-accent">
+                  {ms.remaining}
+                </span>
+              </article>
+            ))}
+          </div>
         </div>
       )}
     </div>

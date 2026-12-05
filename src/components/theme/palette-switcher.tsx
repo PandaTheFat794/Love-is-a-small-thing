@@ -13,28 +13,28 @@ export const PALETTES: readonly {
 }[] = [
   {
     id: "rosewater",
-    label: "Hồng dâu",
-    swatchFrom: "#C9355B",
-    swatchTo: "#E6627A",
+    label: "Hồng phấn",
+    swatchFrom: "#D6335C",
+    swatchTo: "#F07A65",
     isDefault: true,
   },
   {
     id: "sunset",
-    label: "Hoàng hôn",
-    swatchFrom: "#DF4B3D",
-    swatchTo: "#F28B63",
+    label: "Đào ấm",
+    swatchFrom: "#E06D4B",
+    swatchTo: "#F28D6B",
   },
   {
     id: "twilight",
     label: "Oải hương",
-    swatchFrom: "#7B3FD1",
-    swatchTo: "#DF4B82",
+    swatchFrom: "#7B5AC8",
+    swatchTo: "#A57CE8",
   },
   {
     id: "burgundy",
     label: "Rượu vang",
-    swatchFrom: "#7A1638",
-    swatchTo: "#B83058",
+    swatchFrom: "#9B2C4B",
+    swatchTo: "#C95674",
   },
 ];
 
@@ -84,7 +84,7 @@ export function PaletteSwitcher() {
     <div
       role="radiogroup"
       aria-label="Chọn bảng màu không gian"
-      className="grid grid-cols-2 gap-2.5"
+      className="grid grid-cols-4 gap-2"
     >
       {PALETTES.map((palette) => {
         const isSelected = active === palette.id;
@@ -95,25 +95,30 @@ export function PaletteSwitcher() {
             role="radio"
             aria-checked={isSelected}
             onClick={() => handleSelect(palette.id)}
-            className={`flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left text-xs font-medium transition-all ${
-              isSelected
-                ? "border-accent/50 bg-accent-soft text-accent-ink shadow-[0_2px_10px_-6px_rgba(37,22,30,0.28)]"
-                : "border-paper-border bg-paper-bg/70 text-ink-secondary hover:border-paper-border-strong hover:text-ink-primary"
-            }`}
+            className="flex flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center transition-transform active:scale-95"
           >
-            <span className="flex items-center gap-2">
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-full p-0.5 transition-all ${
+                isSelected ? "ring-2 ring-accent ring-offset-2 ring-offset-paper-surface" : ""
+              }`}
+            >
               <span
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 rounded-full border border-white/80 shadow-xs"
+                className="h-full w-full rounded-full shadow-xs"
                 style={{
                   backgroundImage: `linear-gradient(135deg, ${palette.swatchFrom} 0%, ${palette.swatchTo} 100%)`,
                 }}
               />
-              <span>{palette.label}</span>
             </span>
-            {palette.isDefault && (
-              <span className="text-[10px] text-ink-muted">Mặc định</span>
-            )}
+            <span
+              className={`text-xs ${
+                isSelected
+                  ? "font-semibold text-ink-primary"
+                  : "font-normal text-ink-muted"
+              }`}
+            >
+              {palette.label}
+            </span>
           </button>
         );
       })}
