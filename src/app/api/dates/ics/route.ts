@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildDatePlanIcs } from "@/lib/date-planner/ics";
+import { rateLimit, addRateLimitHeaders, createRateLimitResponse } from "@/lib/rate-limit";
 
 const icsQuerySchema = z.object({
   id: z.string().trim().max(80).optional(),
@@ -18,7 +19,15 @@ const icsQuerySchema = z.object({
   description: z.string().trim().max(1000).optional(),
 });
 
-export async function GET(request: Request) {
+// 20 requests per minute per IP
+const RATE_LIMIT_OPTIONS = { maxAttempts: 20, windowSec: 60, prefix: "ics" };
+
+export async function GET(request: Request | NextRequest) {
+  const rl = await rateLimit(request, RATE_LIMIT_OPTIONS);
+  if (!rl.allowed) {
+    return createRateLimitResponse(rl);
+  }
+
   const { searchParams } = new URL(request.url);
   const parsed = icsQuerySchema.safeParse({
     id: searchParams.get("id") ?? undefined,
@@ -30,15 +39,16 @@ export async function GET(request: Request) {
   });
 
   if (!parsed.success) {
-    return NextResponse.json(
+    const res = NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Tham số lịch hẹn không hợp lệ." },
       { status: 400 }
     );
+    return addRateLimitHeaders(res, rl);
   }
 
   const icsContent = buildDatePlanIcs(parsed.data);
 
-  return new NextResponse(icsContent, {
+  const res = new NextResponse(icsContent, {
     status: 200,
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
@@ -46,4 +56,5 @@ export async function GET(request: Request) {
       "Cache-Control": "no-store",
     },
   });
+  return addRateLimitHeaders(res, rl);
 }

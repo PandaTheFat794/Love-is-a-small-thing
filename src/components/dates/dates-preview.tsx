@@ -748,11 +748,11 @@ export function DatesPreview() {
         </form>
       </BottomSheet>
 
-      {/* Clean 4-tab underline bar */}
+      {/* Frosted Rose Segmented 4-Tab Bar */}
       <div
         role="tablist"
         aria-label="Mục hẹn hò"
-        className="grid grid-cols-4 border-b border-paper-border"
+        className="bento-tile grid grid-cols-4 gap-1 rounded-full p-1"
       >
         {(
           [
@@ -770,10 +770,10 @@ export function DatesPreview() {
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
-              className={`-mb-px border-b-2 px-1 py-2.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-1 py-2 text-xs font-semibold transition-all ${
                 selected
-                  ? "border-accent text-ink-primary"
-                  : "border-transparent text-ink-muted hover:text-ink-primary"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               {tab.label}
@@ -821,25 +821,28 @@ export function DatesPreview() {
               return (
                 <article
                   key={plan.id}
-                  className="space-y-3.5 rounded-[24px] border border-paper-border bg-paper-surface p-4"
+                  className="bento-tile overflow-hidden rounded-[24px]"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  {/* Boarding-Pass Rose Gradient Top Strip */}
+                  <div className="hero-rose-gradient flex items-center justify-between gap-2 px-4 py-3 text-white">
+                    <span className="tabular-nums text-[11px] font-semibold uppercase tracking-[0.05em]">
+                      {plan.date} · {plan.time}
+                    </span>
+                    <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-semibold text-sage">
+                      {plan.statusLabel}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3.5 p-4">
                     <div className="space-y-1">
-                      <h2 className="font-serif text-[19px] font-semibold leading-snug text-ink-primary">
+                      <h2 className="font-display text-[19px] font-semibold leading-snug text-ink-primary">
                         {plan.title}
                       </h2>
                       <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
                         <span>{plan.location}</span>
                       </p>
-                      <p className="tabular-nums text-xs text-ink-muted">
-                        {plan.date} · {plan.time}
-                      </p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-sage">
-                      {plan.statusLabel}
-                    </span>
-                  </div>
 
                   {planIdx === 0 && (
                     <div className="flex items-center justify-between gap-2 border-y border-paper-border py-3 text-xs">
@@ -938,11 +941,12 @@ export function DatesPreview() {
                     </ul>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-paper-border pt-3">
+                  {/* Perforated Ticket Divider */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-paper-border-strong pt-3">
                     <a
                       href={icsHref}
                       download={`hen-ho-${plan.date}.ics`}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-paper-soft px-3 py-1.5 text-xs font-semibold text-ink-primary hover:text-accent"
                     >
                       <CalendarPlus className="h-3.5 w-3.5 text-accent" />
                       <span>{t("dates.exportCalendar")}</span>
@@ -951,11 +955,12 @@ export function DatesPreview() {
                       href={gcalHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                      className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-accent-hover"
                     >
                       <span>Google Calendar</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
+                  </div>
                   </div>
                 </article>
               );

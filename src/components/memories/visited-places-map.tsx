@@ -55,7 +55,10 @@ export function VisitedPlacesMap({
         center: first ? [first.lat, first.lng] : [21.036, 105.842],
         zoom: 13,
         zoomControl: false,
+        attributionControl: false,
       });
+
+      L.control.attribution({ prefix: false }).addTo(map);
 
       L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -72,6 +75,7 @@ export function VisitedPlacesMap({
       markersLayerRef.current = layer;
 
       renderMarkers(L, map, layer, places, selectedPlaceId);
+      requestAnimationFrame(() => map.invalidateSize());
     });
 
     return () => {

@@ -1,5 +1,4 @@
 import { LoginForm } from "@/components/auth/login-form";
-import { isSupabaseConfigured } from "@/lib/env";
 
 const ERROR_TEXT: Record<string, string> = {
   missing_code: "Thiếu mã xác thực đăng nhập. Vui lòng thử lại.",
@@ -16,7 +15,6 @@ export default async function LoginPage({
 
   return (
     <LoginForm
-      supabaseConfigured={isSupabaseConfigured()}
       nextPath={params.next ?? "/"}
       initialError={initialError}
     />

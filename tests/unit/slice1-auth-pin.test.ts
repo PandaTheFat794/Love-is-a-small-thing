@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  checkJoinRateLimit,
+  checkJoinRateLimitSync as checkJoinRateLimit,
   generateInviteCode,
   getInviteExpiryIso,
   mapJoinCoupleError,

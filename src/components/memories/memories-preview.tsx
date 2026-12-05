@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ExternalLink,
   Eye,
+  Images,
   Lock,
   MapPin,
   Plus,
@@ -32,6 +33,7 @@ import {
 import { getUserSpace } from "@/lib/firebase/pairing";
 import { t } from "@/lib/i18n";
 import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
+import { recordMyStreakActivity } from "@/lib/streak/daily-streak";
 
 type MemoriesView = "locket" | "gallery" | "map";
 type PlaceCategory = "all" | "food" | "cafe" | "outing";
@@ -66,6 +68,7 @@ interface VisitedPlace {
   mapsQuery: string;
 }
 
+const DEFAULT_MEMORY_IMAGE = "/images/demo/hero-sunset.jpg";
 const REACTION_EMOJIS = ["❤️", "🥰", "🔥", "🥺", "😂"] as const;
 
 const INITIAL_MEMORIES: MemoryItem[] = [
@@ -218,10 +221,17 @@ export function MemoriesPreview() {
   const [newMemTitle, setNewMemTitle] = useState("");
   const [newMemContent, setNewMemContent] = useState("");
   const [newMemLocation, setNewMemLocation] = useState("");
-  const [newMemImage, setNewMemImage] = useState("/images/demo/hero-sunset.jpg");
+  const [newMemImage, setNewMemImage] = useState(DEFAULT_MEMORY_IMAGE);
+  const [hasPickedMemPhoto, setHasPickedMemPhoto] = useState(false);
   const [newMemPrivate, setNewMemPrivate] = useState(false);
   const [memoryFormError, setMemoryFormError] = useState<string | null>(null);
   const [savingMemory, setSavingMemory] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const fallbackCaptureRef = useRef<HTMLInputElement | null>(null);
 
   // Visited Places + Photo-Pin Map state
   const [places, setPlaces] = useState<VisitedPlace[]>(INITIAL_PLACES);
@@ -335,6 +345,76 @@ export function MemoriesPreview() {
     }
   };
 
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  };
+
+  const handleOpenCamera = async () => {
+    setCameraError(null);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setCameraError(
+        "Trình duyệt chưa hỗ trợ camera trực tiếp, đang mở chọn ảnh từ máy."
+      );
+      fallbackCaptureRef.current?.click();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      setCameraError(
+        "Chưa truy cập được camera trực tiếp. Hãy chọn hoặc chụp qua máy ảnh thiết bị."
+      );
+      fallbackCaptureRef.current?.click();
+    }
+  };
+
+  const handleSnapPhoto = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const width = video.videoWidth || 720;
+    const height = video.videoHeight || 540;
+    const maxEdge = 720;
+    const scale = Math.min(1, maxEdge / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      setNewMemImage(canvas.toDataURL("image/jpeg", 0.8));
+      setHasPickedMemPhoto(true);
+    }
+    stopCameraStream();
+  };
+
   const handleNewMemoryPhoto = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -343,6 +423,7 @@ export function MemoriesPreview() {
     try {
       const dataUrl = await fileToCompressedDataUrl(file, 720, 0.78);
       setNewMemImage(dataUrl);
+      setHasPickedMemPhoto(true);
     } catch {
       // Ignore invalid image
     } finally {
@@ -413,12 +494,16 @@ export function MemoriesPreview() {
       }
 
       setMemories((prev) => [created, ...prev]);
+      recordMyStreakActivity();
       setCurrentIndex(0);
       setView("locket");
       setNewMemTitle("");
       setNewMemContent("");
       setNewMemLocation("");
+      setNewMemImage(DEFAULT_MEMORY_IMAGE);
+      setHasPickedMemPhoto(false);
       setNewMemPrivate(false);
+      stopCameraStream();
       setShowNewMemory(false);
     } finally {
       setSavingMemory(false);
@@ -609,6 +694,8 @@ export function MemoriesPreview() {
       <BottomSheet
         open={showNewMemory}
         onClose={() => {
+          stopCameraStream();
+          setCameraError(null);
           setShowNewMemory(false);
           setMemoryFormError(null);
         }}
@@ -638,17 +725,18 @@ export function MemoriesPreview() {
             placeholder="Kể lại đôi dòng về lúc đó..."
             className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
           />
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              maxLength={120}
-              value={newMemLocation}
-              onChange={(e) => setNewMemLocation(e.target.value)}
-              placeholder="Địa điểm (vd: Hồ Tây)"
-              className="min-w-0 flex-1 rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
-            />
-            <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-2 font-medium text-ink-primary hover:border-accent">
-              <Camera className="h-3.5 w-3.5 text-accent" />
+          <input
+            type="text"
+            maxLength={120}
+            value={newMemLocation}
+            onChange={(e) => setNewMemLocation(e.target.value)}
+            placeholder="Địa điểm (vd: Hồ Tây)"
+            className="w-full rounded-xl border border-paper-border-strong bg-paper-bg px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent"
+          />
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-2 font-medium text-ink-primary hover:border-accent">
+              <Images className="h-3.5 w-3.5 text-accent" />
               <span>Chọn ảnh</span>
               <input
                 type="file"
@@ -657,7 +745,84 @@ export function MemoriesPreview() {
                 className="hidden"
               />
             </label>
+
+            <button
+              type="button"
+              onClick={() => void handleOpenCamera()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-surface px-3 py-2 font-medium text-ink-primary hover:border-accent"
+            >
+              <Camera className="h-3.5 w-3.5 text-accent" />
+              <span>Chụp ảnh</span>
+            </button>
+
+            <input
+              ref={fallbackCaptureRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              aria-label="Chụp ảnh bằng camera máy"
+              onChange={handleNewMemoryPhoto}
+              className="hidden"
+            />
           </div>
+
+          {cameraOpen && (
+            <div className="space-y-2 rounded-2xl border border-paper-border-strong bg-paper-bg p-2.5">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={stopCameraStream}
+                  className="rounded-full px-3 py-1.5 font-medium text-ink-secondary"
+                >
+                  Đóng camera
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSnapPhoto}
+                  className="rounded-full bg-accent px-4 py-1.5 font-semibold text-white hover:bg-accent-hover"
+                >
+                  Chụp ngay
+                </button>
+              </div>
+            </div>
+          )}
+
+          {cameraError && (
+            <p className="text-[11px] text-ink-secondary">{cameraError}</p>
+          )}
+
+          {hasPickedMemPhoto && (
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-paper-border bg-paper-soft">
+              <Image
+                src={newMemImage}
+                alt="Ảnh khoảnh khắc đã chọn"
+                fill
+                sizes="360px"
+                className="object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setNewMemImage(DEFAULT_MEMORY_IMAGE);
+                  setHasPickedMemPhoto(false);
+                }}
+                aria-label="Xóa ảnh đã chọn"
+                className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {memoryFormError && (
             <p role="alert" className="text-xs font-medium text-accent">
               {memoryFormError}
@@ -687,6 +852,7 @@ export function MemoriesPreview() {
               <button
                 type="button"
                 onClick={() => {
+                  stopCameraStream();
                   setShowNewMemory(false);
                   setMemoryFormError(null);
                 }}
@@ -706,11 +872,11 @@ export function MemoriesPreview() {
         </form>
       </BottomSheet>
 
-      {/* Clean 3-tab underline bar */}
+      {/* Frosted Rose Segmented 3-Tab Switcher */}
       <div
         role="tablist"
         aria-label="Chế độ xem kỷ niệm"
-        className="grid grid-cols-3 border-b border-paper-border"
+        className="bento-tile grid grid-cols-3 gap-1 rounded-full p-1"
       >
         {(
           [
@@ -727,10 +893,10 @@ export function MemoriesPreview() {
               role="tab"
               aria-selected={selected}
               onClick={() => setView(tab.id)}
-              className={`-mb-px border-b-2 py-2.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full py-2 text-xs font-semibold transition-all ${
                 selected
-                  ? "border-accent text-ink-primary"
-                  : "border-transparent text-ink-muted hover:text-ink-primary"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               {tab.label}
@@ -757,7 +923,7 @@ export function MemoriesPreview() {
           <div
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative aspect-square overflow-hidden rounded-[32px] bg-ink-primary shadow-[0_18px_40px_-24px_rgba(22,17,19,0.55)]"
+            className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-paper-border bg-blush-velvet shadow-[0_18px_40px_-24px_rgba(110,28,54,0.38)]"
           >
             <Image
               src={activeMemory.image}
@@ -873,11 +1039,11 @@ export function MemoriesPreview() {
               </div>
 
               {activeMemory.comments.length > 0 && (
-                <ul className="space-y-1.5 border-t border-paper-border pt-3">
+                <ul className="space-y-2 border-t border-paper-border pt-3">
                   {activeMemory.comments.map((cm) => (
                     <li
                       key={cm.id}
-                      className="text-xs leading-relaxed text-ink-secondary"
+                      className="rounded-2xl border border-paper-border bg-paper-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink-secondary"
                     >
                       <span className="font-semibold text-ink-primary">
                         {cm.author}:{" "}
@@ -929,22 +1095,22 @@ export function MemoriesPreview() {
                 setCurrentIndex(idx);
                 setView("locket");
               }}
-              className="space-y-1.5 text-left"
+              className="group space-y-1.5 text-left"
             >
-              <div className="relative aspect-square overflow-hidden rounded-2xl bg-paper-soft">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-[20px] border border-paper-border bg-blush-velvet">
                 <Image
                   src={memory.image}
                   alt={memory.title}
                   fill
                   sizes="(max-width: 448px) 50vw, 198px"
-                  className="object-cover transition-transform hover:scale-105"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
+                <span className="tabular-nums absolute bottom-2.5 left-2.5 rounded-full bg-paper-surface/90 px-2.5 py-0.5 text-[10px] font-semibold text-ink-primary backdrop-blur-xs">
+                  {memory.date}
+                </span>
               </div>
-              <p className="truncate font-serif text-xs font-semibold text-ink-primary">
+              <p className="truncate font-display text-xs font-semibold text-ink-primary">
                 {memory.title}
-              </p>
-              <p className="tabular-nums text-[11px] text-ink-muted">
-                {memory.date}
               </p>
             </button>
           ))}
@@ -1152,7 +1318,7 @@ export function MemoriesPreview() {
               thêm quán đầu tiên nhé.
             </p>
           ) : (
-            <div className="divide-y divide-paper-border border-y border-paper-border">
+            <div className="space-y-2.5">
               {filteredPlaces.map((place) => {
                 const isSelected = selectedPlace
                   ? place.id === selectedPlace.id
@@ -1165,8 +1331,10 @@ export function MemoriesPreview() {
                       setSelectedPlaceId(place.id);
                       setLightboxPlaceId(place.id);
                     }}
-                    className={`flex w-full items-center justify-between gap-3 py-3 text-left transition-colors ${
-                      isSelected ? "bg-accent-soft/60 px-2 -mx-2 rounded-xl" : ""
+                    className={`bento-tile flex w-full items-center justify-between gap-3 rounded-[20px] p-3 text-left transition-all active:scale-[0.99] ${
+                      isSelected
+                        ? "border-accent bg-accent-soft/45 ring-1 ring-accent/25"
+                        : "hover:border-paper-border-strong"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
@@ -1188,7 +1356,7 @@ export function MemoriesPreview() {
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 text-[11px] font-medium text-ink-muted">
+                    <span className="shrink-0 rounded-full bg-paper-soft px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
                       {CATEGORY_LABELS[place.category]}
                     </span>
                   </button>

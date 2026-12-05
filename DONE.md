@@ -126,3 +126,16 @@
   - `npm test` → PASS (`Test Files 8 passed (8)`, `Tests 32 passed (32)` — gồm `tests/unit/slice5-safety.test.ts`)
   - `npm run test:e2e` → PASS (`2 passed (32.8s)` trên `mobile-chrome` `390×844`, gồm test tải `.json`, validate cụm từ xác nhận, banner 7 ngày & hủy tách)
   - Visual sweep `390×844` (`/settings` + `"Tách không gian chung"` BottomSheet): `0` lỗi console, tải file JSON `3,862` bytes, `dialogBottom = 844`.
+
+## 2026-12-05 — Đại tu Bento Blush v2, Tùy chỉnh nền, Chat thoại/Video, Chuỗi giữ lửa & Slice 6 Security/Build (`feat/slice-6-security-release` → `develop`)
+- Thiết kế lại toàn bộ frontend theo concept **Bento Blush & Berry Rose** (`globals.css`, `layout.tsx`, `mobile-shell.tsx`, `bento-hub.tsx`): thẻ đếm ngày pastel dịu `.hero-soft-blush`, nút tim cố định vị trí + pill thông báo nổi, thẻ `Tâm trạng hôm nay`, 5 tab điều hướng dưới đáy kèm nút `+` trên header, và bộ đổi nền không gian (`src/lib/theme/space-background.ts`, `src/components/theme/background-picker.tsx`).
+- Nâng cấp trải nghiệm chi tiết: bản đồ Leaflet mở tile OpenStreetMap qua CSP + bỏ cờ mặc định & đóng khung thẻ quán (`visited-places-map.tsx`, `next.config.ts`); bình luận Locket dễ đọc hơn + chụp ảnh trực tiếp qua `getUserMedia` (`memories-preview.tsx`); `/chat` thêm chấm online cạnh tên, đếm `Nhớ bạn` + toast không trôi tin, ghi âm `MediaRecorder` và xem trước gọi thoại/video (`chat-preview.tsx`, `call-overlay.tsx`); đơn giản hóa ngôn ngữ nút sao lưu dữ liệu trong `/settings`.
+- Bổ sung tính năng **Chuỗi giữ lửa mỗi ngày** kiểu TikTok (`src/lib/streak/daily-streak.ts`, `src/components/streak/streak-sheet.tsx`) gắn vào `/`, `/chat`, `/memories` và Quick Action, kèm khôi phục chuỗi 1 lần/tháng và unit tests (`tests/unit/streak.test.ts`).
+- Hoàn tất dọn route Supabase cũ, bổ sung `src/lib/rate-limit.ts` và chạy `security-review` (`firestore.rules`, PBKDF2 PIN, CSP, Zod, quét secrets/XSS) + `npm run build` sạch cho Release.
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 9 passed (9)`, `Tests 35 passed (35)`)
+  - `npm run build` → PASS (`Compiled successfully in 5.2s`, `14/14` routes, First Load JS shared `103 kB`)
+  - `npm run test:e2e` → PASS (`2 passed (15.7s)` trên `mobile-chrome` `390×844`)

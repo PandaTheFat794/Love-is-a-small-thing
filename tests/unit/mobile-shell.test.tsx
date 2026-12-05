@@ -14,7 +14,7 @@ describe("MobileShell", () => {
       </MobileShell>
     );
 
-    expect(screen.getByText("Hôm nay")).toBeInTheDocument();
+    expect(screen.getByText("Không gian")).toBeInTheDocument();
     expect(screen.getByText("Nhắn tin")).toBeInTheDocument();
     expect(screen.getByText("Kỷ niệm")).toBeInTheDocument();
     expect(screen.getByText("Hẹn hò")).toBeInTheDocument();

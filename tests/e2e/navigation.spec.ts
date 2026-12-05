@@ -11,6 +11,14 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(
       page.getByRole("heading", { name: "318 ngày bên nhau" })
     ).toBeVisible();
+
+    // 0. TikTok-style Daily Streak badge & sheet
+    await page.getByRole("button", { name: "Chuỗi giữ lửa 14 ngày" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Chuỗi giữ lửa mỗi ngày" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Đóng" }).click();
+
     await page.getByRole("button", { name: "Tùy chỉnh ảnh bìa và ngày yêu" }).click();
     await expect(
       page.getByRole("dialog", { name: "Tùy chỉnh trang bìa" })
@@ -21,21 +29,38 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       page.getByRole("dialog", { name: "Tùy chỉnh trang bìa" })
     ).toBeHidden();
 
-    // 1. Quick "Gửi nhớ bạn" pulse on Home
+    // 1. Quick "Gửi nhớ bạn" pulse on Home updates streak to 15 days
     await page.getByRole("button", { name: "Gửi tín hiệu đang nhớ bạn" }).click();
     await expect(
       page.getByText("Đã gửi nỗi nhớ tới Minh Anh!")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Chuỗi giữ lửa 15 ngày" })
     ).toBeVisible();
 
     const bottomNav = page.getByRole("navigation", {
       name: "Điều hướng chính",
     });
 
-    // 2. Chat tab: sees synced pulse + sends text message
+    // 2. Chat tab via bottom nav: checks synced Streak + Miss You counter & toast (no message spam), call/voice controls, and sends text message
     await bottomNav.getByRole("link", { name: "Nhắn tin" }).click();
+    await page.waitForURL(/\/chat$/);
     await expect(page).toHaveURL(/\/chat$/);
     await expect(
-      page.getByText(/Bạn vừa gửi tín hiệu · Đang nhớ bạn/).first()
+      page.getByRole("button", { name: "Chuỗi giữ lửa 15 ngày" })
+    ).toBeVisible();
+    const chatMissBtn = page.getByRole("button", { name: "Gửi nhịp nhớ bạn" });
+    await expect(chatMissBtn).toContainText("1");
+    await chatMissBtn.click();
+    await expect(page.getByRole("status")).toContainText(
+      "Đã gửi tín hiệu nhớ Minh Anh"
+    );
+    await expect(chatMissBtn).toContainText("2");
+    await expect(page.getByText(/Đang nhớ bạn/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Gọi thoại" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gọi video" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Ghi âm tin nhắn thoại" })
     ).toBeVisible();
     await page
       .getByPlaceholder("Nhắn gì đó cho Minh Anh...")
@@ -43,8 +68,21 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await page.getByRole("button", { name: "Gửi tin nhắn" }).click();
     await expect(page.getByText("Tối nay đi ăn nhé!")).toBeVisible();
 
+    // Return to Space Hub and verify center "+" Quick Action Sheet
+    await page.getByRole("link", { name: "Quay lại Không gian" }).click();
+    await page.waitForURL(/\/$/);
+    await page.getByRole("button", { name: "Tạo nhanh điều nhỏ bé" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tạo nhanh điều nhỏ bé" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Đóng" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tạo nhanh điều nhỏ bé" })
+    ).toBeHidden();
+
     // 3. Memories: Locket swipe/react/comment + Thư viện + Leaflet Photo-Pin Map
     await bottomNav.getByRole("link", { name: "Kỷ niệm" }).click();
+    await page.waitForURL(/\/memories$/);
     await expect(page).toHaveURL(/\/memories$/);
     await expect(page.getByText("1 / 3")).toBeVisible();
     await page.getByRole("button", { name: "Thả cảm xúc 🔥" }).click();
@@ -93,6 +131,7 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
 
     // 4. Dates: "+ Lên lịch" creation + Weather suggestion engine + Bucket & Milestones
     await bottomNav.getByRole("link", { name: "Hẹn hò" }).click();
+    await page.waitForURL(/\/dates$/);
     await expect(page).toHaveURL(/\/dates$/);
     await page.getByRole("button", { name: "Lên lịch", exact: true }).click();
     await page.getByLabel("Tên buổi hẹn").fill("Xem phim tối thứ 6");
@@ -165,10 +204,10 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       name: "Chọn bảng màu không gian",
     });
     for (const [label, expectedTheme] of [
-      ["Hoàng hôn", "sunset"],
+      ["Đào ấm", "sunset"],
       ["Oải hương", "twilight"],
       ["Rượu vang", "burgundy"],
-      ["Giấy ấm", "rosewater"],
+      ["Hồng phấn", "rosewater"],
     ] as const) {
       await paletteGroup.getByRole("radio", { name: label }).click();
       await expect(page.locator("html")).toHaveAttribute(
@@ -176,6 +215,17 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
         expectedTheme
       );
     }
+
+    // 6b. Settings: Customizable Space Background Picker
+    await page.getByRole("button", { name: "Tùy chỉnh chi tiết" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Đổi nền không gian" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Ảnh đôi", exact: true }).click();
+    await page.getByRole("button", { name: "Áp dụng cho không gian" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Đổi nền không gian" })
+    ).toBeHidden();
     await page.getByRole("button", { name: "Sao chép mã" }).click();
     await expect(page.getByText("Đã sao chép")).toBeVisible();
 
@@ -195,13 +245,13 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
       page.getByRole("dialog", { name: "Mở khóa ứng dụng bằng mã PIN 4 số" })
     ).toBeHidden();
 
-    // 8. Settings: JSON export + 7-day unpair cool-down & cancel
+    // 8. Settings: backup download + 7-day unpair cool-down & cancel
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Tải JSON" }).click();
+    await page.getByRole("button", { name: "Tải bản sao lưu" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.json$/);
     await expect(
-      page.getByText(/Đã tải xuống bản sao lưu JSON/)
+      page.getByText(/Đã tải xuống tệp sao lưu dữ liệu/)
     ).toBeVisible();
 
     await page.getByRole("button", { name: /Khu vực nhạy cảm/ }).click();
@@ -239,6 +289,7 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     ).toBeVisible();
 
     await page.goto("/onboarding");
+    await expect(page.getByRole("button", { name: "Bắt đầu dùng ngay" })).toBeVisible();
     await page.getByRole("button", { name: "Bắt đầu dùng ngay" }).click();
     await expect(page.locator("form").getByRole("alert")).toHaveText(
       "Vui lòng nhập tên của bạn trước khi bắt đầu."

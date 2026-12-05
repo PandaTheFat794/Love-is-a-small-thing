@@ -469,11 +469,11 @@ export function HandbookPreview() {
         )}
       </header>
 
-      {/* Clean Underline Tab Switcher */}
+      {/* Segmented Rose Pill Switcher */}
       <div
         role="tablist"
         aria-label="Chọn sổ tay"
-        className="grid grid-cols-2 border-b border-paper-border"
+        className="bento-tile grid grid-cols-2 gap-1 rounded-full p-1"
       >
         {(
           [
@@ -492,10 +492,10 @@ export function HandbookPreview() {
                 setActiveTab(tab.id);
                 setEditingMine(false);
               }}
-              className={`-mb-px border-b-2 py-2.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full py-2 text-xs font-semibold transition-all ${
                 selected
-                  ? "border-accent text-ink-primary"
-                  : "border-transparent text-ink-muted hover:text-ink-primary"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               {tab.label}
@@ -741,11 +741,11 @@ export function HandbookPreview() {
       {/* Layer 1 Profile Quick-Scan & Quiet Ledger View */}
       {currentProfile && (
         <>
-          {/* Identity Row with Personal Portrait Avatar */}
-          <div className="flex items-center justify-between gap-3">
+          {/* Passport Portrait Card */}
+          <div className="bento-tile flex items-center justify-between gap-3 rounded-[22px] p-4">
             <div className="flex items-center gap-3.5">
               <div className="relative h-14 w-14 shrink-0">
-                <div className="relative h-14 w-14 overflow-hidden rounded-full border border-paper-border-strong bg-paper-soft">
+                <div className="relative h-14 w-14 overflow-hidden rounded-2xl border border-paper-border bg-paper-soft">
                   <Image
                     src={currentProfile.avatarDataUrl}
                     alt={currentProfile.name}
@@ -768,7 +768,7 @@ export function HandbookPreview() {
                       type="button"
                       onClick={() => avatarInputRef.current?.click()}
                       aria-label="Đổi ảnh đại diện"
-                      className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-paper-border bg-white text-ink-primary shadow-xs transition-colors hover:text-accent"
+                      className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-paper-border bg-white text-ink-primary shadow-xs transition-colors hover:text-accent"
                     >
                       <Camera className="h-3 w-3" />
                     </button>
@@ -776,7 +776,7 @@ export function HandbookPreview() {
                 )}
               </div>
               <div>
-                <h2 className="font-serif text-xl font-semibold text-ink-primary">
+                <h2 className="font-display text-lg font-bold text-ink-primary">
                   {currentProfile.name}
                 </h2>
                 <p className="text-xs text-ink-muted">
@@ -784,16 +784,16 @@ export function HandbookPreview() {
                 </p>
               </div>
             </div>
-            <span className="tabular-nums text-xs font-medium text-ink-secondary">
+            <span className="tabular-nums rounded-full bg-paper-soft px-2.5 py-1 text-xs font-semibold text-ink-secondary">
               {currentProfile.birthday || "—"}
             </span>
           </div>
 
-          {/* Single High-Visibility Allergy Alert */}
-          <div className="flex items-start gap-2.5 rounded-2xl bg-allergy-soft px-4 py-3 text-xs text-allergy">
+          {/* Left-Accented High-Contrast Allergy Banner */}
+          <div className="flex items-start gap-2.5 rounded-2xl border-l-4 border-accent bg-allergy-soft px-4 py-3 text-xs text-allergy">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="leading-relaxed">
-              <strong className="font-semibold">Dị ứng: </strong>
+            <p className="leading-relaxed text-ink-primary">
+              <strong className="font-bold text-accent">Lưu ý dị ứng: </strong>
               {currentProfile.allergies || "Chưa ghi nhận dị ứng"}
             </p>
           </div>
@@ -948,13 +948,16 @@ export function HandbookPreview() {
         </>
       )}
 
-      {/* Layer 2: Quiet Partner Notes with Secret vs Shared Toggle */}
+      {/* Layer 2: Blush Velvet Partner Notes Vault */}
       {activeTab === "partner" && (
-        <section className="space-y-3 pt-1">
+        <section className="space-y-3 rounded-[22px] border border-paper-border-strong bg-blush-velvet/55 p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-serif text-lg font-semibold text-ink-primary">
-              Ghi chú nhỏ
-            </h3>
+            <div className="flex items-center gap-1.5">
+              <Lock className="h-4 w-4 text-accent" />
+              <h3 className="font-display text-base font-bold text-ink-primary">
+                Ghi chú nhỏ & Kho bí mật
+              </h3>
+            </div>
             <button
               type="button"
               onClick={() => setShowNoteForm((v) => !v)}
@@ -1057,7 +1060,7 @@ export function HandbookPreview() {
             </form>
           </BottomSheet>
 
-          <div className="divide-y divide-paper-border border-y border-paper-border">
+          <div className="space-y-2.5">
             {notes.length === 0 ? (
               <p className="py-5 text-center text-xs text-ink-muted">
                 Chưa có ghi chú nhỏ nào về người ấy.
@@ -1066,7 +1069,7 @@ export function HandbookPreview() {
               notes.map((note) => {
                 const isAuthor = !isLiveCloud || note.authorId === authUid;
                 return (
-                  <article key={note.id} className="space-y-1.5 py-3.5">
+                  <article key={note.id} className="space-y-1.5 rounded-2xl border border-paper-border bg-paper-surface p-3.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
                         <span className="font-semibold text-ink-primary">
