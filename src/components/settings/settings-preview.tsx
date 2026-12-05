@@ -24,6 +24,7 @@ import {
 } from "@/components/theme/background-picker";
 import { PaletteSwitcher } from "@/components/theme/palette-switcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { generateInviteCode, normalizeInviteCode } from "@/lib/couples/invite";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import {
   getUserSpace,
@@ -63,7 +64,8 @@ import {
   verifyPin,
 } from "@/lib/security/pin-lock";
 
-const INITIAL_INVITE_CODE = "LOVE7A";
+const INITIAL_INVITE_CODE = "K7M4P9XQ";
+const PREVIEW_INVITE_STORAGE_KEY = "smallthing_preview_invite_code";
 
 export function SettingsPreview() {
   const [authUid, setAuthUid] = useState<string | null>(null);
@@ -111,7 +113,21 @@ export function SettingsPreview() {
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
 
   useEffect(() => {
-    const syncPreview = () => setPreviewSafety(loadPreviewSafetyState());
+    const syncPreview = () => {
+      setPreviewSafety(loadPreviewSafetyState());
+      try {
+        const storedCode = window.localStorage.getItem(PREVIEW_INVITE_STORAGE_KEY);
+        if (storedCode && normalizeInviteCode(storedCode)) {
+          setInviteCode(storedCode);
+        } else {
+          const fresh = generateInviteCode();
+          window.localStorage.setItem(PREVIEW_INVITE_STORAGE_KEY, fresh);
+          setInviteCode(fresh);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
     syncPreview();
 
     const handleSafetyChanged = () => {
@@ -199,12 +215,12 @@ export function SettingsPreview() {
         setInviteCode(refreshed.inviteCode);
         return;
       }
-      const res = await fetch("/api/couples/invite", { method: "POST" });
-      if (res.ok) {
-        const data = (await res.json()) as { inviteCode?: string };
-        if (data.inviteCode) {
-          setInviteCode(data.inviteCode);
-        }
+      const nextCode = generateInviteCode();
+      setInviteCode(nextCode);
+      try {
+        window.localStorage.setItem(PREVIEW_INVITE_STORAGE_KEY, nextCode);
+      } catch {
+        // Ignore storage errors
       }
     } finally {
       setRefreshingCode(false);
@@ -225,25 +241,17 @@ export function SettingsPreview() {
         setJoinCodeInput("");
         return;
       }
-      const res = await fetch("/api/couples/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteCode: joinCodeInput }),
-      });
-      const data = (await res.json()) as { error?: string; mode?: string };
-      if (!res.ok) {
+      const normalized = normalizeInviteCode(joinCodeInput);
+      if (!normalized) {
         setJoinNotice({
           type: "err",
-          text: data.error ?? "Không thể ghép đôi với mã này.",
+          text: "Mã mời phải gồm đúng 8 ký tự chữ hoặc số.",
         });
         return;
       }
       setJoinNotice({
         type: "ok",
-        text:
-          data.mode === "preview"
-            ? `Đã kiểm tra ghép đôi thành công với mã ${joinCodeInput.trim().toUpperCase()} (chế độ xem trước).`
-            : "Ghép đôi thành công! Hai bạn đã vào chung một không gian.",
+        text: `Đã kiểm tra ghép đôi thành công với mã ${normalized} (chế độ xem trước).`,
       });
       setJoinCodeInput("");
     } catch (err) {
@@ -571,20 +579,20 @@ export function SettingsPreview() {
           className="space-y-2 border-t border-paper-border pt-3"
         >
           <label className="block text-xs font-medium text-ink-secondary">
-            Hoặc nhập mã 6 ký tự từ người ấy
+            Hoặc nhập mã 8 ký tự từ người ấy
           </label>
           <div className="flex gap-2">
             <input
               type="text"
-              maxLength={6}
+              maxLength={8}
               value={joinCodeInput}
               onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-              placeholder="Ví dụ: LOVE7A"
+              placeholder="Ví dụ: K7M4P9XQ"
               className="min-w-0 flex-1 rounded-full border border-paper-border bg-white px-3.5 py-2 text-xs font-medium uppercase tracking-[0.14em] text-ink-primary outline-none focus:border-accent"
             />
             <button
               type="submit"
-              disabled={joining || joinCodeInput.trim().length < 6}
+              disabled={joining || joinCodeInput.trim().length < 8}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
             >
               <HeartHandshake className="h-3.5 w-3.5" />

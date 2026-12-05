@@ -1,15 +1,15 @@
 import { z } from "zod";
 
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export const INVITE_CODE_LENGTH = 6;
+export const INVITE_CODE_LENGTH = 8;
 export const INVITE_EXPIRY_HOURS = 72;
 
 export const inviteCodeSchema = z
   .string()
   .trim()
   .transform((val) => val.toUpperCase())
-  .refine((val) => /^[A-Z0-9]{6}$/.test(val), {
-    message: "Mã mời phải gồm đúng 6 ký tự chữ hoặc số.",
+  .refine((val) => /^[A-Z0-9]{8}$/.test(val), {
+    message: "Mã mời phải gồm đúng 8 ký tự chữ hoặc số.",
   });
 
 export function normalizeInviteCode(raw: string): string | null {
@@ -18,7 +18,7 @@ export function normalizeInviteCode(raw: string): string | null {
 }
 
 /**
- * Generates an unambiguous 6-character uppercase invite code.
+ * Generates an unambiguous 8-character uppercase invite code.
  */
 export function generateInviteCode(
   randomBytes: (size: number) => Uint8Array = (size) =>
