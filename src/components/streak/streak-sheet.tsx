@@ -6,6 +6,10 @@ import { Check, Flame, Heart, MessageCircleHeart, RotateCcw } from "lucide-react
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { sendMissYouPulse } from "@/lib/chat/preview-store";
 import {
+  recordCloudStreakActivity,
+  restoreCloudBrokenStreak,
+} from "@/lib/firebase/space-sync";
+import {
   createDefaultStreakState,
   getStreakSummary,
   loadStreakState,
@@ -13,24 +17,28 @@ import {
   restoreBrokenStreak,
   STREAK_MILESTONES,
   STREAK_UPDATED_EVENT,
+  type CoupleStreakState,
   type StreakSummary,
 } from "@/lib/streak/daily-streak";
 
-export function useCoupleStreak(): StreakSummary {
-  const [summary, setSummary] = useState<StreakSummary>(() =>
+export function useCoupleStreak(
+  cloudStreak?: CoupleStreakState | null
+): StreakSummary {
+  const [localSummary, setLocalSummary] = useState<StreakSummary>(() =>
     getStreakSummary(createDefaultStreakState())
   );
 
   useEffect(() => {
-    const sync = () => {
-      setSummary(getStreakSummary(loadStreakState()));
-    };
+    const sync = () => setLocalSummary(getStreakSummary(loadStreakState()));
     sync();
     window.addEventListener(STREAK_UPDATED_EVENT, sync);
     return () => window.removeEventListener(STREAK_UPDATED_EVENT, sync);
   }, []);
 
-  return summary;
+  if (cloudStreak) {
+    return getStreakSummary(cloudStreak);
+  }
+  return localSummary;
 }
 
 export function StreakBadge({
@@ -78,16 +86,34 @@ export function StreakDetailSheet({
   open,
   onClose,
   partnerName = "Minh Anh",
+  cloudStreak,
+  coupleId,
+  authUid,
 }: {
   open: boolean;
   onClose: () => void;
   partnerName?: string;
+  cloudStreak?: CoupleStreakState | null;
+  coupleId?: string | null;
+  authUid?: string | null;
 }) {
-  const streak = useCoupleStreak();
+  const streak = useCoupleStreak(cloudStreak);
 
   const handleQuickSpark = () => {
+    if (coupleId && authUid) {
+      void recordCloudStreakActivity(coupleId, authUid);
+      return;
+    }
     sendMissYouPulse("Bạn");
     recordMyStreakActivity();
+  };
+
+  const handleRestore = () => {
+    if (coupleId && authUid) {
+      void restoreCloudBrokenStreak(coupleId, authUid);
+      return;
+    }
+    restoreBrokenStreak();
   };
 
   return (
@@ -204,11 +230,11 @@ export function StreakDetailSheet({
           </div>
         </div>
 
-        {/* Restore Broken Streak (1x/month TikTok style) */}
+        {/* Restore Broken Streak (1x/month) */}
         {streak.canRestore && (
           <button
             type="button"
-            onClick={() => restoreBrokenStreak()}
+            onClick={handleRestore}
             className="flex w-full items-center justify-center gap-1.5 rounded-full border border-ochre/30 bg-ochre-soft px-4 py-2.5 text-xs font-semibold text-ochre transition-colors hover:bg-ochre hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />

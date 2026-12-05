@@ -366,7 +366,7 @@ export function DatesPreview() {
     return {
       verdict: "unavailable",
       label: loadingWeather ? "Đang tải..." : "Chưa có dự báo",
-      summary: "Đang kết nối Open-Meteo",
+      summary: "Đang xem dự báo thời tiết",
       advice: "Có thể thử chuyển thời tiết ở mục Gợi ý.",
       tempMinC: null,
       tempMaxC: null,

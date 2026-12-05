@@ -115,6 +115,15 @@ describe("Slice 3: Couple chat validation & daily miss-you counter", () => {
       }).success
     ).toBe(true);
 
+    expect(
+      chatMessageInputSchema.safeParse({
+        type: "audio",
+        content: "Tin nhắn thoại · 0:05",
+        audioUrl: "data:audio/webm;base64,AAAA",
+        audioDurationSec: 5,
+      }).success
+    ).toBe(true);
+
     const now = new Date("2026-12-03T14:00:00");
     const yesterday = new Date("2026-12-02T22:00:00").getTime();
     const msgs: FirestoreChatMessage[] = [

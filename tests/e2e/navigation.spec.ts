@@ -68,9 +68,26 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await page.getByRole("button", { name: "Gửi tin nhắn" }).click();
     await expect(page.getByText("Tối nay đi ăn nhé!")).toBeVisible();
 
-    // Return to Space Hub and verify center "+" Quick Action Sheet
     await page.getByRole("link", { name: "Quay lại Không gian" }).click();
     await page.waitForURL(/\/$/);
+
+    // 2b. Expenses summary card on Home -> navigate to /expenses and log new expense
+    await page.getByRole("link", { name: /Chi tiêu tháng này/ }).click();
+    await page.waitForURL(/\/expenses$/);
+    await expect(
+      page.getByRole("heading", { name: "Chi tiêu chung" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Ghi chi tiêu" }).click();
+    await page
+      .getByPlaceholder("Tên khoản chi (vd: Trà sữa chiều)")
+      .fill("Trà sữa chiều");
+    await page.getByLabel("Số tiền").fill("95000");
+    await page.getByRole("button", { name: "Lưu khoản chi" }).click();
+    await expect(page.getByText("Trà sữa chiều")).toBeVisible();
+    await page.getByRole("link", { name: "Quay lại Không gian" }).click();
+    await page.waitForURL(/\/$/);
+
+    // Return to Space Hub and verify "+" Quick Action Sheet
     await page.getByRole("button", { name: "Tạo nhanh điều nhỏ bé" }).click();
     await expect(
       page.getByRole("dialog", { name: "Tạo nhanh điều nhỏ bé" })
@@ -102,6 +119,10 @@ test.describe("Mobile shell navigation & interactive couple flows (390x844)", ()
     await expect(
       page.getByRole("heading", { name: "Cà phê chiều mưa" })
     ).toBeVisible();
+
+    await page.getByRole("tab", { name: "Nhật ký" }).click();
+    await expect(page.getByRole("button", { name: "Viết nhật ký" })).toBeVisible();
+    await expect(page.getByText("Hoàng hôn hôm mưa vừa tạnh")).toBeVisible();
 
     await page.getByRole("tab", { name: "Thư viện" }).click();
     await expect(page.getByText("Hoàng hôn hôm mưa vừa tạnh")).toBeVisible();

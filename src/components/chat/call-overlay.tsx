@@ -167,7 +167,7 @@ function ActiveCallModal({
         )}
 
         <p className="max-w-xs text-center text-[11px] text-white/65">
-          {mediaNote ?? "Xem trước cuộc gọi cục bộ (chưa ghép nối 2 máy)"}
+          {mediaNote ?? "Đang thử micro và máy ảnh trên thiết bị của bạn"}
         </p>
       </div>
 

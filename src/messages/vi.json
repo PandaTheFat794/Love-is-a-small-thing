@@ -45,7 +45,8 @@
   "memories": {
     "title": "Kỷ niệm",
     "subtitle": "Nhật ký và những khung hình nhỏ được lưu giữ riêng tư cho hai người.",
-    "timelineTab": "Lướt",
+    "timelineTab": "Lướt ảnh",
+    "journalTab": "Nhật ký",
     "galleryTab": "Thư viện",
     "mapTab": "Bản đồ",
     "newMemory": "Viết kỷ niệm mới",
@@ -61,7 +62,7 @@
     "bucketTab": "Muốn làm",
     "milestonesTab": "Mốc nhớ",
     "saveAsMemory": "Lưu thành Kỷ niệm",
-    "exportCalendar": "Thêm vào Lịch (.ics)"
+    "exportCalendar": "Lưu vào lịch điện thoại"
   },
   "settings": {
     "title": "Cài đặt không gian",

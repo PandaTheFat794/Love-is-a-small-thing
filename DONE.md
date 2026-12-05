@@ -139,3 +139,15 @@
   - `npm test` → PASS (`Test Files 9 passed (9)`, `Tests 35 passed (35)`)
   - `npm run build` → PASS (`Compiled successfully in 5.2s`, `14/14` routes, First Load JS shared `103 kB`)
   - `npm run test:e2e` → PASS (`2 passed (15.7s)` trên `mobile-chrome` `390×844`)
+
+## 2026-12-05 — Nhật ký, Quản lý chi tiêu (`/expenses`), Đồng bộ Firestore 2 máy, Dọn code cũ & Release `v1.0.0` (`feat/v1-journal-expenses-sync` → `develop` → `main`)
+- Dọn 3 component trang chủ cũ chưa dùng (`today-hero.tsx`, `miss-you-button.tsx`, `today-summary.tsx`) và rà bỏ các thuật ngữ kỹ thuật trên giao diện (`JSON`, `.ics`, `Open-Meteo`, `Locket`, `react`, thông báo cấu hình Firebase/Domain) sang tiếng Việt thân thiện dễ hiểu (`vi.json`, `login-form.tsx`, `call-overlay.tsx`, `dates-preview.tsx`, `mobile-shell.tsx`, `bento-hub.tsx`).
+- Khôi phục tab **Nhật ký** ngay trong `/memories` (`memories-preview.tsx` — 4 tab: `Lướt ảnh`, `Nhật ký`, `Thư viện`, `Bản đồ`, lọc riêng tư/chung và lối tắt `Viết nhật ký`) và tạo module **Quản lý chi tiêu** (`/expenses`, `expenses-preview.tsx`, `src/lib/firebase/expenses.ts`) với tổng chi tháng, chia đôi 50/50 / mời riêng, đánh dấu đã chia, xóa và thẻ tóm tắt `Chi tiêu tháng này` ngay trên `/`.
+- Đồng bộ toàn bộ tính năng mới lên Cloud Firestore (`src/lib/firebase/space-sync.ts`, `chat.ts`, `pairing.ts`, `safety.ts`, `firestore.rules`): `backgroundConfig` (Nền không gian), `daily_moods` (Tâm trạng hôm nay), `streak` (Chuỗi giữ lửa mỗi ngày), tin nhắn thoại `audio` (`<= 255 KB`), và `expenses` (bao gồm merge `solo -> active`, xuất bản sao lưu và dọn khi xóa tài khoản).
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`)**:
+  - `npm run typecheck` → PASS (`tsc --noEmit`)
+  - `npm run lint` → PASS (`eslint .`)
+  - `npm test` → PASS (`Test Files 10 passed (10)`, `Tests 38 passed (38)` — gồm `tests/unit/expenses.test.ts` & test `audio` trong `slice3-memories-chat.test.ts`)
+  - `npm run build` → PASS (`Compiled successfully in 3.3s`, `15/15` routes gồm `/expenses`, First Load JS shared `103 kB`)
+  - `npm run test:e2e` → PASS (`2 passed (18.1s)` trên `mobile-chrome` `390×844` ở bản production cổng `3005`, kiểm tra đủ `Chi tiêu tháng này` -> `/expenses`, tab `Nhật ký`, `Chuỗi giữ lửa` 14→15 ngày)

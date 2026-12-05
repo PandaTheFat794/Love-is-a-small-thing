@@ -2,8 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { Check, ImagePlus } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { getUserSpace } from "@/lib/firebase/pairing";
+import {
+  saveCoupleBackgroundConfig,
+  subscribeCoupleBackgroundConfig,
+} from "@/lib/firebase/space-sync";
 import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
 import {
   DEFAULT_SPACE_BACKGROUND,
@@ -42,7 +49,34 @@ export function BackgroundLayer() {
       }
     };
     window.addEventListener(SPACE_BG_UPDATED_EVENT, handleUpdate);
-    return () => window.removeEventListener(SPACE_BG_UPDATED_EVENT, handleUpdate);
+
+    const auth = getFirebaseAuth();
+    let unsubCloud: (() => void) | null = null;
+    const unsubAuth =
+      isFirebaseConfigured() && auth
+        ? onAuthStateChanged(auth, async (user) => {
+            if (unsubCloud) {
+              unsubCloud();
+              unsubCloud = null;
+            }
+            if (!user) return;
+            const space = await getUserSpace(user.uid);
+            if (!space) return;
+            unsubCloud = subscribeCoupleBackgroundConfig(
+              space.coupleId,
+              (cloudCfg) => {
+                setConfig(cloudCfg);
+                saveSpaceBackground(cloudCfg);
+              }
+            );
+          })
+        : undefined;
+
+    return () => {
+      window.removeEventListener(SPACE_BG_UPDATED_EVENT, handleUpdate);
+      if (unsubCloud) unsubCloud();
+      if (unsubAuth) unsubAuth();
+    };
   }, []);
 
   if (config.preset === "gradient") {
@@ -119,6 +153,13 @@ export function BackgroundQuickRow({
     const next: SpaceBackgroundConfig = { ...config, preset };
     setConfig(next);
     saveSpaceBackground(next);
+    const auth = getFirebaseAuth();
+    const user = auth?.currentUser;
+    if (user && isFirebaseConfigured()) {
+      void getUserSpace(user.uid).then((space) => {
+        if (space) void saveCoupleBackgroundConfig(space.coupleId, next);
+      });
+    }
   };
 
   return (
@@ -228,12 +269,26 @@ export function BackgroundPickerSheet({
 
   const handleApply = () => {
     saveSpaceBackground(draft);
+    const auth = getFirebaseAuth();
+    const user = auth?.currentUser;
+    if (user && isFirebaseConfigured()) {
+      void getUserSpace(user.uid).then((space) => {
+        if (space) void saveCoupleBackgroundConfig(space.coupleId, draft);
+      });
+    }
     onClose();
   };
 
   const handleReset = () => {
     const fresh = resetSpaceBackground();
     setDraft(fresh);
+    const auth = getFirebaseAuth();
+    const user = auth?.currentUser;
+    if (user && isFirebaseConfigured()) {
+      void getUserSpace(user.uid).then((space) => {
+        if (space) void saveCoupleBackgroundConfig(space.coupleId, fresh);
+      });
+    }
   };
 
   const previewPhoto = draft.customPhotoDataUrl || "/images/demo/hero-sunset.jpg";

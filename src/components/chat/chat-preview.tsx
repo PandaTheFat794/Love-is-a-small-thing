@@ -29,7 +29,6 @@ import {
   sendMissYouPulse,
   type CoupleMessage,
 } from "@/lib/chat/preview-store";
-import { recordMyStreakActivity } from "@/lib/streak/daily-streak";
 import {
   countMissYouToday,
   sendCoupleMessage,
@@ -37,8 +36,16 @@ import {
 } from "@/lib/firebase/chat";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { getUserSpace } from "@/lib/firebase/pairing";
+import {
+  recordCloudStreakActivity,
+  subscribeCoupleStreak,
+} from "@/lib/firebase/space-sync";
 import { t } from "@/lib/i18n";
 import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
+import {
+  recordMyStreakActivity,
+  type CoupleStreakState,
+} from "@/lib/streak/daily-streak";
 
 export function ChatPreview() {
   const [authUid, setAuthUid] = useState<string | null>(null);
@@ -51,9 +58,10 @@ export function ChatPreview() {
   const [missYouCount, setMissYouCount] = useState(0);
   const [missToast, setMissToast] = useState(false);
   const [callMode, setCallMode] = useState<CallMode>(null);
+  const [cloudStreak, setCloudStreak] = useState<CoupleStreakState | null>(null);
   const [streakOpen, setStreakOpen] = useState(false);
 
-  const streak = useCoupleStreak();
+  const streak = useCoupleStreak(authUid && coupleId ? cloudStreak : null);
 
   const [isRecording, setIsRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
@@ -99,15 +107,21 @@ export function ChatPreview() {
     if (!isFirebaseConfigured() || !auth) return;
 
     let unsubMessages: (() => void) | null = null;
+    let unsubStreak: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
       if (unsubMessages) {
         unsubMessages();
         unsubMessages = null;
       }
+      if (unsubStreak) {
+        unsubStreak();
+        unsubStreak = null;
+      }
 
       if (!user) {
         setAuthUid(null);
         setCoupleId(null);
+        setCloudStreak(null);
         return;
       }
 
@@ -118,6 +132,11 @@ export function ChatPreview() {
       setAuthName(space.displayName || "Bạn");
       setCoupleId(space.coupleId);
 
+      unsubStreak = subscribeCoupleStreak(
+        space.coupleId,
+        user.uid,
+        setCloudStreak
+      );
       unsubMessages = subscribeCoupleMessages(space.coupleId, (cloudList) => {
         setMissYouCount(countMissYouToday(cloudList, user.uid));
         setMessages(
@@ -127,6 +146,8 @@ export function ChatPreview() {
             type: m.type,
             content: m.content,
             photoUrl: m.photoUrl,
+            audioUrl: m.audioUrl,
+            audioDurationSec: m.audioDurationSec,
             timeLabel: m.timeLabel,
             createdAt: m.createdAtMs,
           }))
@@ -137,6 +158,7 @@ export function ChatPreview() {
     return () => {
       unsubAuth();
       if (unsubMessages) unsubMessages();
+      if (unsubStreak) unsubStreak();
     };
   }, []);
 
@@ -154,10 +176,13 @@ export function ChatPreview() {
     recordMyStreakActivity();
 
     if (isLiveCloud && coupleId && authUid) {
-      await sendCoupleMessage(coupleId, authUid, authName, {
-        type: "text",
-        content: trimmed,
-      });
+      await Promise.all([
+        sendCoupleMessage(coupleId, authUid, authName, {
+          type: "text",
+          content: trimmed,
+        }),
+        recordCloudStreakActivity(coupleId, authUid),
+      ]);
       return;
     }
 
@@ -177,11 +202,14 @@ export function ChatPreview() {
       const dataUrl = await fileToCompressedDataUrl(file, 720, 0.78);
       recordMyStreakActivity();
       if (isLiveCloud && coupleId && authUid) {
-        await sendCoupleMessage(coupleId, authUid, authName, {
-          type: "photo",
-          content: "Vừa gửi một ảnh",
-          photoUrl: dataUrl,
-        });
+        await Promise.all([
+          sendCoupleMessage(coupleId, authUid, authName, {
+            type: "photo",
+            content: "Vừa gửi một ảnh",
+            photoUrl: dataUrl,
+          }),
+          recordCloudStreakActivity(coupleId, authUid),
+        ]);
       } else {
         setMessages(
           appendMessage({
@@ -209,10 +237,13 @@ export function ChatPreview() {
     triggerMissToast();
     recordMyStreakActivity();
     if (isLiveCloud && coupleId && authUid) {
-      await sendCoupleMessage(coupleId, authUid, authName, {
-        type: "miss_you",
-        content: `${authName} vừa gửi tín hiệu · Đang nhớ bạn`,
-      });
+      await Promise.all([
+        sendCoupleMessage(coupleId, authUid, authName, {
+          type: "miss_you",
+          content: `${authName} vừa gửi tín hiệu · Đang nhớ bạn`,
+        }),
+        recordCloudStreakActivity(coupleId, authUid),
+      ]);
       return;
     }
     sendMissYouPulse("Bạn");
@@ -279,10 +310,19 @@ export function ChatPreview() {
           const label = `Tin nhắn thoại · 0:${String(duration).padStart(2, "0")}`;
           recordMyStreakActivity();
           if (isLiveCloud && coupleId && authUid) {
-            await sendCoupleMessage(coupleId, authUid, authName, {
-              type: "text",
-              content: label,
-            });
+            if (dataUrl.length > 255_000) {
+              setVoiceError("Đoạn ghi âm hơi dài, bạn thử thu ngắn hơn nhé.");
+              return;
+            }
+            await Promise.all([
+              sendCoupleMessage(coupleId, authUid, authName, {
+                type: "audio",
+                content: label,
+                audioUrl: dataUrl,
+                audioDurationSec: duration,
+              }),
+              recordCloudStreakActivity(coupleId, authUid),
+            ]);
           } else {
             setMessages(
               appendMessage({
@@ -558,6 +598,9 @@ export function ChatPreview() {
         open={streakOpen}
         onClose={() => setStreakOpen(false)}
         partnerName={isLiveCloud ? "Người ấy" : "Minh Anh"}
+        cloudStreak={isLiveCloud ? cloudStreak : null}
+        coupleId={coupleId}
+        authUid={authUid}
       />
     </div>
   );

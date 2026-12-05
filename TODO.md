@@ -59,12 +59,14 @@
 ## P1 — Slice 6: Kiểm thử toàn diện, Bảo mật & Deploy Production
 - [x] Chạy checklist `security-review` (`firestore.rules` cross-couple/private/archived, PBKDF2 PIN, Upstash rate-limit, Zod API validation, XSS/CSP & secrets grep)
 - [x] Chạy Playwright E2E full luồng trên mobile viewport (`390×844`) + đại tu UI Bento Blush v2 (`SpaceBackground`, `BentoHub`, `Chuỗi giữ lửa` kiểu TikTok, Chụp ảnh trực tiếp, Ghi âm & Xem trước gọi thoại/video)
-- [x] Tinh chỉnh UI/UX dựa trên review thực tế (làm dịu màu pastel hero & nút `+`, lấp khoảng trống, sửa CSP tile bản đồ Leaflet, bỏ thuật ngữ JSON)
-- [ ] Publish `firestore.rules` lên Firebase Console + Deploy Production lên Vercel (cấu hình env, Resend/Cron tùy chọn) & merge `develop -> main` tag `v1.0.0`
+- [x] Tinh chỉnh UI/UX dựa trên review thực tế (làm dịu màu pastel hero & nút `+`, lấp khoảng trống, sửa CSP tile bản đồ Leaflet, bỏ thuật ngữ chuyên ngành khỏi giao diện)
+- [x] Khôi phục tab **Nhật ký** (`/memories`), xây dựng **Quản lý chi tiêu** (`/expenses` + tóm tắt `/` + Firestore), đồng bộ 2 máy (**Nền**, **Tâm trạng**, **Chuỗi giữ lửa**, **Ghi âm**) và dọn 3 component cũ trang chủ
+- [x] Release GitFlow: merge `develop -> main` tag `v1.0.0` & push lên GitHub `origin`
+- [ ] Publish `firestore.rules` lên Firebase Console + Deploy Production lên Vercel
 
 ---
 
 ## Backlog sau v1 (chưa triển khai ở v1)
-- [ ] **v1.1**: Module Quản lý chi tiêu cặp đôi (ghi chi tiêu, quỹ chung / chia tỉ lệ 50-50, thống kê tháng)
+- [x] **v1.1 (Đã đưa vào v1.0.0)**: Module Quản lý chi tiêu cặp đôi (ghi chi tiêu, chia đôi 50/50 / mời riêng, cân bằng công nợ, đồng bộ Firestore)
 - [ ] **v1.2**: Tối ưu chuyển đổi & giữ chân (nhắc viết kỷ niệm nhẹ nhàng, chia sẻ thẻ đếm ngày dạng ảnh)
 - [ ] **v2.0**: Gói Pro theo cặp đôi (VietQR / PayOS / SePay — dung lượng ảnh lớn, xuất sách kỷ niệm PDF, bộ theme giấy cao cấp) & gói tiếng Anh
