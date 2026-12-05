@@ -13,11 +13,7 @@ import {
 
 const KEYPAD_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-export function PinLockGate({
-  supabaseConfigured,
-}: {
-  supabaseConfigured?: boolean;
-}) {
+export function PinLockGate() {
   const [record, setRecord] = useState<StoredPinRecord | null>(null);
   const [locked, setLocked] = useState(false);
   const [digits, setDigits] = useState("");
@@ -74,9 +70,7 @@ export function PinLockGate({
     setLocked(false);
     setDigits("");
     window.dispatchEvent(new Event("smallthing:pin-changed"));
-    if (supabaseConfigured) {
-      window.location.href = "/login";
-    }
+    window.location.href = "/login";
   };
 
   return (

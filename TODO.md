@@ -57,10 +57,10 @@
 - [x] Unit tests (`tests/unit/slice5-safety.test.ts`) + Playwright E2E (`tests/e2e/navigation.spec.ts`) + Visual sweep `390×844`
 
 ## P1 — Slice 6: Kiểm thử toàn diện, Bảo mật & Deploy Production
-- [ ] Chạy checklist `security-review` (RLS cross-couple, private notes/memories, R2 presigned URL, rate-limit, XSS/CSRF)
-- [ ] Chạy Playwright E2E full luồng trên mobile viewport (`390×844`) + click-path audit
-- [ ] Tinh chỉnh UI/UX (trạng thái trống ấm áp, loading skeleton, error states, Lighthouse mobile)
-- [ ] Deploy Staging/Production lên Vercel + cấu hình Cron, Supabase OAuth redirect, R2 CORS, Resend domain
+- [x] Chạy checklist `security-review` (`firestore.rules` cross-couple/private/archived, PBKDF2 PIN, Upstash rate-limit, Zod API validation, XSS/CSP & secrets grep)
+- [x] Chạy Playwright E2E full luồng trên mobile viewport (`390×844`) + đại tu UI Bento Blush v2 (`SpaceBackground`, `BentoHub`, `Chuỗi giữ lửa` kiểu TikTok, Chụp ảnh trực tiếp, Ghi âm & Xem trước gọi thoại/video)
+- [x] Tinh chỉnh UI/UX dựa trên review thực tế (làm dịu màu pastel hero & nút `+`, lấp khoảng trống, sửa CSP tile bản đồ Leaflet, bỏ thuật ngữ JSON)
+- [ ] Publish `firestore.rules` lên Firebase Console + Deploy Production lên Vercel (cấu hình env, Resend/Cron tùy chọn) & merge `develop -> main` tag `v1.0.0`
 
 ---
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -24,7 +25,6 @@ export function LoginForm({
   nextPath = "/",
   initialError,
 }: {
-  supabaseConfigured?: boolean;
   nextPath?: string;
   initialError?: string;
 }) {
@@ -181,18 +181,47 @@ export function LoginForm({
   };
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-2 pt-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
-          <Heart className="h-3.5 w-3.5 fill-accent" />
-          <span>Không gian riêng của hai bạn</span>
+    <div className="space-y-5 pt-2">
+      <header className="flex flex-col items-center space-y-3 text-center">
+        <div className="bento-tile flex h-12 w-12 items-center justify-center rounded-2xl text-accent">
+          <Heart className="h-6 w-6 fill-current" />
         </div>
-        <h1 className="font-serif text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink-primary">
+
+        {/* Dual Tilted Polaroid Collage */}
+        <div className="relative flex h-44 w-64 items-center justify-center">
+          <div className="bento-tile relative h-40 w-32 -rotate-6 overflow-hidden rounded-2xl p-1.5">
+            <div className="relative h-full w-full overflow-hidden rounded-xl">
+              <Image
+                src="/images/demo/hero-sunset.jpg"
+                alt="Hoàng hôn bên nhau"
+                fill
+                sizes="128px"
+                className="object-cover"
+              />
+            </div>
+          </div>
+          <div className="bento-tile relative -ml-4 h-40 w-32 rotate-6 overflow-hidden rounded-2xl p-1.5">
+            <div className="relative h-full w-full overflow-hidden rounded-xl">
+              <Image
+                src="/images/demo/coffee-date.jpg"
+                alt="Cà phê hẹn hò"
+                fill
+                sizes="128px"
+                className="object-cover"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-accent">
+          <span>Love is a small thing</span>
+        </div>
+        <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-primary">
           {mode === "signin" ? "Đăng nhập" : "Tạo tài khoản mới"}
         </h1>
-        <p className="text-sm leading-relaxed text-ink-secondary">
-          Bạn có thể dùng ngay một mình trước, rồi mời người ấy vào ghép đôi sau
-          mà không mất dữ liệu.
+        <p className="max-w-xs text-xs leading-relaxed text-ink-secondary">
+          Không gian riêng tư cho hai người — bắt đầu viết sổ tay ngay từ 1
+          người, ghép đôi bất cứ lúc nào.
         </p>
       </header>
 

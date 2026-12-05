@@ -1,5 +1,5 @@
 export type ChatSender = "me" | "partner";
-export type ChatMessageType = "text" | "photo" | "miss_you";
+export type ChatMessageType = "text" | "photo" | "audio" | "miss_you";
 
 export interface CoupleMessage {
   id: string;
@@ -7,11 +7,14 @@ export interface CoupleMessage {
   type: ChatMessageType;
   content: string;
   photoUrl?: string;
+  audioUrl?: string;
+  audioDurationSec?: number;
   timeLabel: string;
   createdAt: number;
 }
 
 const STORAGE_KEY = "smallthing_chat_messages";
+const MISS_YOU_COUNT_KEY = "smallthing_miss_you_count_v1";
 export const CHAT_UPDATED_EVENT = "smallthing:chat-updated";
 
 export const INITIAL_CHAT_MESSAGES: CoupleMessage[] = [
@@ -40,15 +43,46 @@ export const INITIAL_CHAT_MESSAGES: CoupleMessage[] = [
     timeLabel: "11:20",
     createdAt: 3,
   },
-  {
-    id: "msg-4",
-    sender: "partner",
-    type: "miss_you",
-    content: "Minh Anh vừa gửi một cái ôm · Đang nhớ bạn",
-    timeLabel: "13:35",
-    createdAt: 4,
-  },
 ];
+
+function getLocalTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getMissYouCountToday(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem(MISS_YOU_COUNT_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { date?: string; count?: number };
+    if (parsed.date === getLocalTodayKey() && typeof parsed.count === "number") {
+      return Math.max(0, parsed.count);
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function incrementMissYouCount(): number {
+  const next = getMissYouCountToday() + 1;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(
+        MISS_YOU_COUNT_KEY,
+        JSON.stringify({ date: getLocalTodayKey(), count: next })
+      );
+      window.dispatchEvent(new Event(CHAT_UPDATED_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return next;
+}
 
 function formatNowTime(): string {
   const now = new Date();
@@ -97,15 +131,12 @@ export function appendMessage(
 }
 
 export function sendMissYouPulse(senderName = "Bạn"): CoupleMessage[] {
-  return appendMessage({
-    sender: "me",
-    type: "miss_you",
-    content: `${senderName} vừa gửi tín hiệu · Đang nhớ bạn`,
-  });
+  void senderName;
+  incrementMissYouCount();
+  return loadMessages();
 }
 
-export function countMyMissYouToday(messages: CoupleMessage[]): number {
-  return messages.filter(
-    (m) => m.sender === "me" && m.type === "miss_you"
-  ).length;
+export function countMyMissYouToday(messages?: CoupleMessage[]): number {
+  void messages;
+  return getMissYouCountToday();
 }

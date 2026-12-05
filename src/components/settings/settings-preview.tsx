@@ -6,6 +6,7 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   Copy,
   Download,
   HeartHandshake,
@@ -17,6 +18,10 @@ import {
   Trash2,
   Unlink,
 } from "lucide-react";
+import {
+  BackgroundPickerSheet,
+  BackgroundQuickRow,
+} from "@/components/theme/background-picker";
 import { PaletteSwitcher } from "@/components/theme/palette-switcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
@@ -103,6 +108,7 @@ export function SettingsPreview() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+  const [bgPickerOpen, setBgPickerOpen] = useState(false);
 
   useEffect(() => {
     const syncPreview = () => setPreviewSafety(loadPreviewSafetyState());
@@ -337,13 +343,13 @@ export function SettingsPreview() {
           : buildPreviewExportPayload();
       triggerJsonDownload(payload);
       setExportNotice(
-        `Đã tải xuống bản sao lưu JSON (${payload.memories.length} kỷ niệm, ${payload.messages.length} tin nhắn, ${payload.datePlans.length} lịch hẹn).`
+        `Đã tải xuống tệp sao lưu dữ liệu (${payload.memories.length} kỷ niệm, ${payload.messages.length} tin nhắn, ${payload.datePlans.length} lịch hẹn).`
       );
     } catch (err) {
       setExportNotice(
         err instanceof Error
           ? err.message
-          : "Không thể xuất dữ liệu JSON lúc này."
+          : "Không thể tải bản sao lưu dữ liệu lúc này."
       );
     } finally {
       setExportingJson(false);
@@ -467,9 +473,18 @@ export function SettingsPreview() {
   return (
     <div className="space-y-6">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="font-serif text-[26px] font-semibold tracking-[-0.02em] text-ink-primary">
-          {t("settings.title")}
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            aria-label="Quay lại Không gian"
+            className="bento-tile flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-primary transition-colors hover:text-accent"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+          </Link>
+          <h1 className="font-display text-[24px] font-bold tracking-[-0.02em] text-ink-primary">
+            {t("settings.title")}
+          </h1>
+        </div>
         {authUid ? (
           <button
             type="button"
@@ -588,13 +603,19 @@ export function SettingsPreview() {
         </form>
       </section>
 
-      {/* Theme Palette */}
+      {/* Theme Palette & Space Background */}
       <section className="paper-card rounded-[22px] p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-ink-primary">
-          Chủ đề màu sắc
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+          Chủ đề &amp; nền không gian
         </h2>
         <PaletteSwitcher />
+        <BackgroundQuickRow onOpenPicker={() => setBgPickerOpen(true)} />
       </section>
+
+      <BackgroundPickerSheet
+        open={bgPickerOpen}
+        onClose={() => setBgPickerOpen(false)}
+      />
 
       {/* iOS-style Privacy & Reminders List */}
       <section className="paper-card divide-y divide-paper-border rounded-[22px]">
@@ -759,10 +780,10 @@ export function SettingsPreview() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-ink-primary">
-                Xuất dữ liệu (JSON)
+                Sao lưu dữ liệu cá nhân
               </p>
               <p className="text-xs text-ink-muted">
-                Tải bản sao lưu kỷ niệm, sổ tay, tin nhắn &amp; lịch hẹn
+                Tải tệp lưu trữ kỷ niệm, sổ tay, tin nhắn &amp; lịch hẹn về máy
               </p>
             </div>
             <button
@@ -772,7 +793,7 @@ export function SettingsPreview() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-paper-border-strong bg-paper-bg px-3.5 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>{exportingJson ? "Đang xuất..." : "Tải JSON"}</span>
+              <span>{exportingJson ? "Đang tải..." : "Tải bản sao lưu"}</span>
             </button>
           </div>
           {exportNotice && (
@@ -978,7 +999,7 @@ export function SettingsPreview() {
         >
           <p className="leading-relaxed text-ink-secondary">
             Hành động này xóa vĩnh viễn tài khoản đăng nhập, hồ sơ sổ tay, ghi
-            chú và kỷ niệm riêng của bạn. Hãy tải bản sao lưu JSON trước khi
+            chú và kỷ niệm riêng của bạn. Hãy tải bản sao lưu dữ liệu về máy trước khi
             thực hiện.
           </p>
           <label className="block space-y-1.5">

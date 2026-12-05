@@ -90,16 +90,70 @@ export function mapJoinCoupleError(rawMessage: string): {
   };
 }
 
+/**
+ * Upstash Redis rate limiter (serverless-compatible).
+ * Uses Upstash REST API for distributed rate limiting across serverless invocations.
+ */
+export async function checkJoinRateLimit(
+  key: string,
+  options: { maxAttempts?: number; windowMs?: number } = {}
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const maxAttempts = options.maxAttempts ?? 5;
+  const windowSec = Math.ceil((options.windowMs ?? 60_000) / 1000);
+
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  // If Upstash not configured, allow all (dev mode fallback)
+  if (!redisUrl || !redisToken) {
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  const ratelimitKey = `ratelimit:${key}`;
+
+  try {
+    // Increment counter
+    const incrRes = await fetch(`${redisUrl}/incr/${encodeURIComponent(ratelimitKey)}`, {
+      headers: { Authorization: `Bearer ${redisToken}` },
+    });
+    const current = (await incrRes.json()) as number;
+
+    // Set TTL on first request
+    if (current === 1) {
+      await fetch(`${redisUrl}/expire/${encodeURIComponent(ratelimitKey)}/${windowSec}`, {
+        headers: { Authorization: `Bearer ${redisToken}` },
+      });
+    }
+
+    if (current > maxAttempts) {
+      // Get TTL for retry-after
+      const ttlRes = await fetch(`${redisUrl}/ttl/${encodeURIComponent(ratelimitKey)}`, {
+        headers: { Authorization: `Bearer ${redisToken}` },
+      });
+      const ttl = (await ttlRes.json()) as number;
+      return { allowed: false, retryAfterSec: ttl > 0 ? ttl : windowSec };
+    }
+
+    return { allowed: true, retryAfterSec: 0 };
+  } catch {
+    // On Redis error, fail open (allow request) to avoid blocking legitimate traffic
+    return { allowed: true, retryAfterSec: 0 };
+  }
+}
+
 interface RateBucket {
   timestamps: number[];
 }
 
-const rateBuckets = new Map<string, RateBucket>();
+interface GlobalRateBuckets {
+  __rateBuckets?: Map<string, RateBucket>;
+}
 
 /**
- * Simple sliding-window rate limiter to protect 6-char invite codes from brute-force attempts.
+ * Synchronous version for tests (uses in-memory Map).
+ * Only used in test environment.
  */
-export function checkJoinRateLimit(
+export function checkJoinRateLimitSync(
   key: string,
   options: { maxAttempts?: number; windowMs?: number; nowMs?: number } = {}
 ): { allowed: boolean; retryAfterSec: number } {
@@ -108,21 +162,28 @@ export function checkJoinRateLimit(
   const nowMs = options.nowMs ?? Date.now();
   const cutoff = nowMs - windowMs;
 
-  const bucket = rateBuckets.get(key) ?? { timestamps: [] };
-  bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
+  const globalBuckets = (globalThis as GlobalRateBuckets);
+  if (!globalBuckets.__rateBuckets) {
+    globalBuckets.__rateBuckets = new Map<string, RateBucket>();
+  }
+  const bucket = globalBuckets.__rateBuckets.get(key) ?? { timestamps: [] };
+  bucket.timestamps = bucket.timestamps.filter((ts: number) => ts > cutoff);
 
   if (bucket.timestamps.length >= maxAttempts) {
     const oldest = bucket.timestamps[0] ?? nowMs;
     const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - nowMs) / 1000));
-    rateBuckets.set(key, bucket);
+    globalBuckets.__rateBuckets.set(key, bucket);
     return { allowed: false, retryAfterSec };
   }
 
   bucket.timestamps.push(nowMs);
-  rateBuckets.set(key, bucket);
+  globalBuckets.__rateBuckets.set(key, bucket);
   return { allowed: true, retryAfterSec: 0 };
 }
 
 export function resetJoinRateLimitForTests() {
-  rateBuckets.clear();
+  const globalBuckets = (globalThis as GlobalRateBuckets);
+  if (globalBuckets.__rateBuckets) {
+    globalBuckets.__rateBuckets.clear();
+  }
 }

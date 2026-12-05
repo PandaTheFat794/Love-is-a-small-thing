@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Lora } from "next/font/google";
+import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import "./globals.css";
 
@@ -10,10 +10,10 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
-const lora = Lora({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
-  variable: "--font-lora",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
@@ -40,7 +40,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#FAF8F5",
+  themeColor: "#FCEFF3",
 };
 
 export default function RootLayout({
@@ -52,7 +52,7 @@ export default function RootLayout({
     <html
       lang="vi"
       data-theme="rosewater"
-      className={`${beVietnamPro.variable} ${lora.variable}`}
+      className={`${beVietnamPro.variable} ${bricolage.variable}`}
     >
       <body className="font-sans antialiased">
         <MobileShell>{children}</MobileShell>

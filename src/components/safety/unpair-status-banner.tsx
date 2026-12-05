@@ -200,7 +200,7 @@ export function UnpairStatusBanner() {
         href="/settings"
         className="shrink-0 font-semibold text-accent hover:underline"
       >
-        Xuất JSON
+        Sao lưu dữ liệu
       </Link>
     </div>
   );
