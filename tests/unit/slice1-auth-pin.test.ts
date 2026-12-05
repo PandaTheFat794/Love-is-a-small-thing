@@ -18,16 +18,16 @@ describe("Slice 1: Invite pairing helpers", () => {
     resetJoinRateLimitForTests();
   });
 
-  it("generates unambiguous 6-character uppercase invite codes", () => {
+  it("generates unambiguous 8-character uppercase invite codes", () => {
     const code = generateInviteCode();
-    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
-    expect(code).toHaveLength(6);
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(code).toHaveLength(8);
   });
 
   it("normalizes valid invite codes and rejects invalid ones", () => {
-    expect(normalizeInviteCode(" love7a ")).toBe("LOVE7A");
-    expect(normalizeInviteCode("12345")).toBeNull();
-    expect(normalizeInviteCode("AB$123")).toBeNull();
+    expect(normalizeInviteCode(" k7m4p9xq ")).toBe("K7M4P9XQ");
+    expect(normalizeInviteCode("1234567")).toBeNull();
+    expect(normalizeInviteCode("AB$12345")).toBeNull();
   });
 
   it("sets invite expiry 72 hours ahead", () => {

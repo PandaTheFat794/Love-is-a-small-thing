@@ -80,7 +80,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
           Chào bạn mới
         </h1>
         <p className="text-sm leading-relaxed text-ink-secondary">
-          Điền nhanh vài thông tin để mở sổ tay và nhật ký ngay. Mã mời 6 ký tự
+          Điền nhanh vài thông tin để mở sổ tay và nhật ký ngay. Mã mời 8 ký tự
           sẽ được tạo sẵn để bạn gửi cho người ấy bất cứ lúc nào.
         </p>
       </header>
