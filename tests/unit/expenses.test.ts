@@ -4,7 +4,7 @@ import {
   expenseInputSchema,
   formatVnd,
   type FirestoreExpense,
-} from "@/lib/firebase/expenses";
+} from "@/lib/domain/expenses";
 
 describe("Couple Expenses & Split Calculation", () => {
   it("formats VND currency cleanly", () => {
@@ -38,7 +38,7 @@ describe("Couple Expenses & Split Calculation", () => {
     ).toBe(true);
   });
 
-  it("computes total spent, 50/50 net balance, and ignores settled/treat items in debt", () => {
+  it("computes total spent and item count summary cleanly", () => {
     const sample: FirestoreExpense[] = [
       {
         id: "1",
@@ -74,7 +74,7 @@ describe("Couple Expenses & Split Calculation", () => {
         category: "food",
         paidBy: "me",
         paidByLabel: "Bạn",
-        splitMode: "me_treat",
+        splitMode: "treat",
         settled: false,
         spentDate: "2026-12-02",
         createdAtMs: 3,
@@ -99,6 +99,7 @@ describe("Couple Expenses & Split Calculation", () => {
     expect(summary.myPaidTotal).toBe(360000);
     expect(summary.partnerPaidTotal).toBe(600000);
     expect(summary.netOwedToMe).toBe(30000);
-    expect(summary.statusText).toBe("Minh Anh cần gửi lại bạn 30.000đ");
+    expect(summary.itemCount).toBe(4);
+    expect(summary.statusText).toBe("4 khoản chi đã ghi");
   });
 });

@@ -3,31 +3,50 @@ import {
   doc,
   getDoc,
   getDocs,
-  query,
   runTransaction,
   serverTimestamp,
-  where,
+  updateDoc,
+  writeBatch,
+  type Firestore,
 } from "firebase/firestore";
 import {
   generateInviteCode,
   getInviteExpiryIso,
   mapJoinCoupleError,
   normalizeInviteCode,
-} from "@/lib/couples/invite";
+} from "@/lib/domain/invite";
+import type { CoupleStatus } from "@/lib/domain/safety";
 import { getFirebaseDb } from "@/lib/firebase/client";
+
+const MAX_BATCH_OPS = 180;
+
+const MERGE_SUBCOLLECTIONS = [
+  "partner_notes",
+  "memories",
+  "visited_places",
+  "messages",
+  "date_plans",
+  "bucket_list",
+  "milestones",
+  "expenses",
+] as const;
 
 export interface UserSpace {
   uid: string;
   displayName: string;
   nickname: string;
   coupleId: string;
-  coupleStatus: "solo" | "active" | "unpair_pending" | "archived";
+  coupleStatus: CoupleStatus;
+  memberIds: string[];
   inviteCode: string | null;
   inviteExpiresAt: string | null;
   anniversaryDate: string | null;
   unpairRequestedBy: string | null;
   unpairEffectiveAt: string | null;
+  unpairEffectiveAtMs: number | null;
   archiveExpiresAt: string | null;
+  archiveExpiresAtMs: number | null;
+  pendingMergeFromCoupleId: string | null;
 }
 
 export async function getUserSpace(uid: string): Promise<UserSpace | null> {
@@ -40,7 +59,8 @@ export async function getUserSpace(uid: string): Promise<UserSpace | null> {
   const userData = userSnap.data() as {
     displayName?: string;
     nickname?: string;
-    coupleId?: string;
+    coupleId?: string | null;
+    pendingMergeFromCoupleId?: string | null;
   };
   if (!userData.coupleId) return null;
 
@@ -48,13 +68,16 @@ export async function getUserSpace(uid: string): Promise<UserSpace | null> {
   if (!coupleSnap.exists()) return null;
 
   const coupleData = coupleSnap.data() as {
-    status?: UserSpace["coupleStatus"];
+    status?: CoupleStatus;
+    memberIds?: string[];
     inviteCode?: string | null;
     inviteExpiresAt?: string | null;
     anniversaryDate?: string | null;
     unpairRequestedBy?: string | null;
     unpairEffectiveAt?: string | null;
+    unpairEffectiveAtMs?: number | null;
     archiveExpiresAt?: string | null;
+    archiveExpiresAtMs?: number | null;
   };
 
   return {
@@ -63,12 +86,16 @@ export async function getUserSpace(uid: string): Promise<UserSpace | null> {
     nickname: userData.nickname ?? "",
     coupleId: userData.coupleId,
     coupleStatus: coupleData.status ?? "solo",
+    memberIds: Array.isArray(coupleData.memberIds) ? coupleData.memberIds : [uid],
     inviteCode: coupleData.inviteCode ?? null,
     inviteExpiresAt: coupleData.inviteExpiresAt ?? null,
     anniversaryDate: coupleData.anniversaryDate ?? null,
     unpairRequestedBy: coupleData.unpairRequestedBy ?? null,
     unpairEffectiveAt: coupleData.unpairEffectiveAt ?? null,
+    unpairEffectiveAtMs: coupleData.unpairEffectiveAtMs ?? null,
     archiveExpiresAt: coupleData.archiveExpiresAt ?? null,
+    archiveExpiresAtMs: coupleData.archiveExpiresAtMs ?? null,
+    pendingMergeFromCoupleId: userData.pendingMergeFromCoupleId ?? null,
   };
 }
 
@@ -81,7 +108,7 @@ export async function createSoloSpaceForUser(input: {
 }): Promise<{ coupleId: string; inviteCode: string }> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const existing = await getUserSpace(input.uid);
@@ -103,24 +130,35 @@ export async function createSoloSpaceForUser(input: {
       name: input.displayName.trim(),
       anniversaryDate: input.anniversaryDate || null,
       status: "solo",
+      planTier: "free",
       ownerId: input.uid,
       partnerId: null,
       memberIds: [input.uid],
       inviteCode,
       inviteExpiresAt,
+      unpairRequestedBy: null,
+      unpairEffectiveAt: null,
+      unpairEffectiveAtMs: null,
+      archiveExpiresAt: null,
+      archiveExpiresAtMs: null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
 
-    tx.set(userRef, {
-      uid: input.uid,
-      email: input.email,
-      displayName: input.displayName.trim(),
-      nickname: input.nickname.trim(),
-      coupleId: coupleRef.id,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    tx.set(
+      userRef,
+      {
+        uid: input.uid,
+        email: input.email,
+        displayName: input.displayName.trim(),
+        nickname: input.nickname.trim(),
+        coupleId: coupleRef.id,
+        pendingMergeFromCoupleId: null,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
 
     tx.set(inviteRef, {
       coupleId: coupleRef.id,
@@ -138,7 +176,7 @@ export async function refreshFirebaseInviteCode(
 ): Promise<{ inviteCode: string; inviteExpiresAt: string }> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const space = await getUserSpace(uid);
@@ -173,13 +211,114 @@ export async function refreshFirebaseInviteCode(
   return { inviteCode: newCode, inviteExpiresAt: newExpiry };
 }
 
+async function runSoloMergeMigration(
+  db: Firestore,
+  uid: string,
+  oldSoloCoupleId: string,
+  targetCoupleId: string
+): Promise<number> {
+  const oldCoupleRef = doc(db, "couples", oldSoloCoupleId);
+  const oldCoupleSnap = await getDoc(oldCoupleRef);
+  if (!oldCoupleSnap.exists()) {
+    await updateDoc(doc(db, "users", uid), {
+      pendingMergeFromCoupleId: null,
+      updatedAt: serverTimestamp(),
+    });
+    return 0;
+  }
+
+  const copyOps: Array<{
+    sub: string;
+    id: string;
+    data: Record<string, unknown>;
+    merge?: boolean;
+  }> = [];
+
+  for (const singletonSub of ["handbooks", "daily_moods"] as const) {
+    const snap = await getDoc(doc(db, "couples", oldSoloCoupleId, singletonSub, uid));
+    if (snap.exists()) {
+      copyOps.push({
+        sub: singletonSub,
+        id: uid,
+        data: snap.data() as Record<string, unknown>,
+        merge: true,
+      });
+    }
+  }
+
+  for (const sub of MERGE_SUBCOLLECTIONS) {
+    const snap = await getDocs(collection(db, "couples", oldSoloCoupleId, sub));
+    for (const d of snap.docs) {
+      copyOps.push({
+        sub,
+        id: d.id,
+        data: d.data() as Record<string, unknown>,
+      });
+    }
+  }
+
+  for (let i = 0; i < copyOps.length; i += MAX_BATCH_OPS) {
+    const chunk = copyOps.slice(i, i + MAX_BATCH_OPS);
+    const batch = writeBatch(db);
+    for (const item of chunk) {
+      const targetRef = doc(db, "couples", targetCoupleId, item.sub, item.id);
+      if (item.merge) batch.set(targetRef, item.data, { merge: true });
+      else batch.set(targetRef, item.data);
+    }
+    await batch.commit();
+  }
+
+  for (let i = 0; i < copyOps.length; i += MAX_BATCH_OPS) {
+    const chunk = copyOps.slice(i, i + MAX_BATCH_OPS);
+    const batch = writeBatch(db);
+    for (const item of chunk) {
+      batch.delete(doc(db, "couples", oldSoloCoupleId, item.sub, item.id));
+    }
+    await batch.commit();
+  }
+
+  const cleanupBatch = writeBatch(db);
+  cleanupBatch.delete(oldCoupleRef);
+  cleanupBatch.update(doc(db, "users", uid), {
+    pendingMergeFromCoupleId: null,
+    updatedAt: serverTimestamp(),
+  });
+  await cleanupBatch.commit();
+
+  return copyOps.length;
+}
+
+export async function resumePendingSoloMerge(
+  uid: string
+): Promise<{ resumed: boolean; migratedCount: number }> {
+  const db = getFirebaseDb();
+  if (!db) return { resumed: false, migratedCount: 0 };
+
+  const userSnap = await getDoc(doc(db, "users", uid));
+  if (!userSnap.exists()) return { resumed: false, migratedCount: 0 };
+
+  const userData = userSnap.data() as {
+    coupleId?: string | null;
+    pendingMergeFromCoupleId?: string | null;
+  };
+  const pendingId = userData.pendingMergeFromCoupleId;
+  const targetId = userData.coupleId;
+
+  if (!pendingId || !targetId || pendingId === targetId) {
+    return { resumed: false, migratedCount: 0 };
+  }
+
+  const migratedCount = await runSoloMergeMigration(db, uid, pendingId, targetId);
+  return { resumed: true, migratedCount };
+}
+
 export async function joinFirebaseCoupleWithMerge(
   uid: string,
   rawCode: string
 ): Promise<{ coupleId: string }> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const code = normalizeInviteCode(rawCode);
@@ -187,59 +326,8 @@ export async function joinFirebaseCoupleWithMerge(
     throw new Error("Mã mời phải gồm đúng 8 ký tự chữ hoặc số.");
   }
 
-  // Pre-load joining user's solo data (Firestore tx cannot run collection queries)
-  const myExistingSpace = await getUserSpace(uid);
-    let oldHandbookData: Record<string, unknown> | null = null;
-    let oldMoodData: Record<string, unknown> | null = null;
-    const soloSubDocs: {
-      sub: string;
-      id: string;
-      data: Record<string, unknown>;
-    }[] = [];
-
-    if (myExistingSpace && myExistingSpace.coupleStatus === "solo") {
-      const oldHbSnap = await getDoc(
-        doc(db, "couples", myExistingSpace.coupleId, "handbooks", uid)
-      );
-      if (oldHbSnap.exists()) {
-        oldHandbookData = oldHbSnap.data() as Record<string, unknown>;
-      }
-      const oldMoodSnap = await getDoc(
-        doc(db, "couples", myExistingSpace.coupleId, "daily_moods", uid)
-      );
-      if (oldMoodSnap.exists()) {
-        oldMoodData = oldMoodSnap.data() as Record<string, unknown>;
-      }
-      const subConfigs = [
-        { sub: "partner_notes", ownerField: "authorId" },
-        { sub: "memories", ownerField: "authorId" },
-        { sub: "visited_places", ownerField: "createdBy" },
-        { sub: "messages", ownerField: "senderId" },
-        { sub: "date_plans", ownerField: "createdBy" },
-        { sub: "bucket_list", ownerField: "createdBy" },
-        { sub: "milestones", ownerField: "createdBy" },
-        { sub: "expenses", ownerField: "createdBy" },
-      ] as const;
-
-    for (const cfg of subConfigs) {
-      const snap = await getDocs(
-        query(
-          collection(db, "couples", myExistingSpace.coupleId, cfg.sub),
-          where(cfg.ownerField, "==", uid)
-        )
-      );
-      for (const d of snap.docs) {
-        soloSubDocs.push({
-          sub: cfg.sub,
-          id: d.id,
-          data: d.data() as Record<string, unknown>,
-        });
-      }
-    }
-  }
-
   try {
-    const targetCoupleId = await runTransaction(db, async (tx) => {
+    const phaseA = await runTransaction(db, async (tx) => {
       const inviteRef = doc(db, "couple_invites", code);
       const inviteSnap = await tx.get(inviteRef);
       if (!inviteSnap.exists()) {
@@ -250,7 +338,6 @@ export async function joinFirebaseCoupleWithMerge(
         coupleId: string;
         expiresAt?: string;
       };
-
       if (
         inviteData.expiresAt &&
         new Date(inviteData.expiresAt).getTime() <= Date.now()
@@ -265,74 +352,45 @@ export async function joinFirebaseCoupleWithMerge(
       }
 
       const targetCouple = targetCoupleSnap.data() as {
-        status: string;
+        status: CoupleStatus;
         memberIds?: string[];
         anniversaryDate?: string | null;
       };
-
       if (targetCouple.status !== "solo") {
         throw new Error("COUPLE_NOT_JOINABLE");
       }
 
-      const members = targetCouple.memberIds ?? [];
-      if (members.includes(uid)) {
+      const targetMembers = targetCouple.memberIds ?? [];
+      if (targetMembers.includes(uid)) {
         throw new Error("ALREADY_IN_THIS_COUPLE");
       }
-      if (members.length >= 2) {
+      if (targetMembers.length !== 1) {
         throw new Error("COUPLE_FULL");
       }
 
       const userRef = doc(db, "users", uid);
       const userSnap = await tx.get(userRef);
-      let currentAnniversary: string | null = null;
+      let oldSoloCoupleId: string | null = null;
+      let oldSoloAnniversary: string | null = null;
 
       if (userSnap.exists()) {
-        const currentCoupleId = (userSnap.data() as { coupleId?: string })
-          .coupleId;
+        const currentCoupleId = (userSnap.data() as { coupleId?: string | null }).coupleId;
         if (currentCoupleId && currentCoupleId !== targetCoupleRef.id) {
-          const currentCoupleRef = doc(db, "couples", currentCoupleId);
-          const currentCoupleSnap = await tx.get(currentCoupleRef);
+          const currentCoupleSnap = await tx.get(doc(db, "couples", currentCoupleId));
           if (currentCoupleSnap.exists()) {
             const currentData = currentCoupleSnap.data() as {
-              status: string;
+              status: CoupleStatus;
               inviteCode?: string | null;
               anniversaryDate?: string | null;
             };
             if (currentData.status !== "solo") {
               throw new Error("USER_ALREADY_PAIRED");
             }
-            currentAnniversary = currentData.anniversaryDate ?? null;
+            oldSoloCoupleId = currentCoupleId;
+            oldSoloAnniversary = currentData.anniversaryDate ?? null;
             if (currentData.inviteCode) {
               tx.delete(doc(db, "couple_invites", currentData.inviteCode));
             }
-            if (oldHandbookData) {
-              tx.set(
-                doc(db, "couples", targetCoupleRef.id, "handbooks", uid),
-                oldHandbookData,
-                { merge: true }
-              );
-              tx.delete(doc(db, "couples", currentCoupleId, "handbooks", uid));
-            }
-            if (oldMoodData) {
-              tx.set(
-                doc(db, "couples", targetCoupleRef.id, "daily_moods", uid),
-                oldMoodData,
-                { merge: true }
-              );
-              tx.delete(
-                doc(db, "couples", currentCoupleId, "daily_moods", uid)
-              );
-            }
-            for (const item of soloSubDocs) {
-              tx.set(
-                doc(db, "couples", targetCoupleRef.id, item.sub, item.id),
-                item.data
-              );
-              tx.delete(
-                doc(db, "couples", currentCoupleId, item.sub, item.id)
-              );
-            }
-            tx.delete(currentCoupleRef);
           }
         }
       }
@@ -340,11 +398,11 @@ export async function joinFirebaseCoupleWithMerge(
       tx.update(targetCoupleRef, {
         status: "active",
         partnerId: uid,
-        memberIds: [...members, uid],
+        memberIds: [...targetMembers, uid],
         inviteCode: null,
         inviteExpiresAt: null,
         anniversaryDate:
-          targetCouple.anniversaryDate ?? currentAnniversary ?? null,
+          targetCouple.anniversaryDate ?? oldSoloAnniversary ?? null,
         updatedAt: serverTimestamp(),
       });
 
@@ -353,16 +411,26 @@ export async function joinFirebaseCoupleWithMerge(
         {
           uid,
           coupleId: targetCoupleRef.id,
+          pendingMergeFromCoupleId: oldSoloCoupleId,
           updatedAt: serverTimestamp(),
         },
         { merge: true }
       );
 
       tx.delete(inviteRef);
-      return targetCoupleRef.id;
+      return { targetCoupleId: targetCoupleRef.id, oldSoloCoupleId };
     });
 
-    return { coupleId: targetCoupleId };
+    if (phaseA.oldSoloCoupleId) {
+      await runSoloMergeMigration(
+        db,
+        uid,
+        phaseA.oldSoloCoupleId,
+        phaseA.targetCoupleId
+      );
+    }
+
+    return { coupleId: phaseA.targetCoupleId };
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : "";
     const mapped = mapJoinCoupleError(rawMsg);

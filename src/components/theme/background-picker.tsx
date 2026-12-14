@@ -2,124 +2,76 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
 import { Check, ImagePlus } from "lucide-react";
+import { isCoupleReadOnly } from "@/lib/domain/safety";
+import { useSpace } from "@/components/providers/space-provider";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
-import { getUserSpace } from "@/lib/firebase/pairing";
-import {
-  saveCoupleBackgroundConfig,
-  subscribeCoupleBackgroundConfig,
-} from "@/lib/firebase/space-sync";
-import { fileToCompressedDataUrl } from "@/lib/media/image-resize";
+import { compressImageFileToDataUrl } from "@/lib/domain/media";
 import {
   DEFAULT_SPACE_BACKGROUND,
-  loadSpaceBackground,
-  resetSpaceBackground,
-  saveSpaceBackground,
-  SPACE_BG_UPDATED_EVENT,
   type BackgroundPreset,
   type SpaceBackgroundConfig,
-} from "@/lib/theme/space-background";
+} from "@/lib/domain/theme";
 
 const PRESET_OPTIONS: readonly {
   id: BackgroundPreset;
   label: string;
   quickLabel: string;
 }[] = [
-  { id: "petal", label: "Cánh hoa", quickLabel: "Cánh hoa" },
-  { id: "gradient", label: "Hồng đào", quickLabel: "Chuyển sắc" },
-  { id: "grain", label: "Giấy kem", quickLabel: "Hạt giấy" },
+  { id: "petal", label: "Men ngọc", quickLabel: "Men ngọc" },
+  { id: "gradient", label: "Chuyển nhẹ", quickLabel: "Chuyển nhẹ" },
+  { id: "grain", label: "Hạt gốm", quickLabel: "Hạt gốm" },
   { id: "photo", label: "Ảnh đôi", quickLabel: "+ Ảnh nền" },
 ];
 
 export function BackgroundLayer() {
-  const [config, setConfig] = useState<SpaceBackgroundConfig>(
-    DEFAULT_SPACE_BACKGROUND
-  );
+  const { backgroundConfig } = useSpace();
 
-  useEffect(() => {
-    setConfig(loadSpaceBackground());
-    const handleUpdate = (event: Event) => {
-      const custom = event as CustomEvent<SpaceBackgroundConfig>;
-      if (custom.detail) {
-        setConfig(custom.detail);
-      } else {
-        setConfig(loadSpaceBackground());
-      }
-    };
-    window.addEventListener(SPACE_BG_UPDATED_EVENT, handleUpdate);
-
-    const auth = getFirebaseAuth();
-    let unsubCloud: (() => void) | null = null;
-    const unsubAuth =
-      isFirebaseConfigured() && auth
-        ? onAuthStateChanged(auth, async (user) => {
-            if (unsubCloud) {
-              unsubCloud();
-              unsubCloud = null;
-            }
-            if (!user) return;
-            const space = await getUserSpace(user.uid);
-            if (!space) return;
-            unsubCloud = subscribeCoupleBackgroundConfig(
-              space.coupleId,
-              (cloudCfg) => {
-                setConfig(cloudCfg);
-                saveSpaceBackground(cloudCfg);
-              }
-            );
-          })
-        : undefined;
-
-    return () => {
-      window.removeEventListener(SPACE_BG_UPDATED_EVENT, handleUpdate);
-      if (unsubCloud) unsubCloud();
-      if (unsubAuth) unsubAuth();
-    };
-  }, []);
-
-  if (config.preset === "gradient") {
+  if (backgroundConfig.preset === "gradient") {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none fixed inset-0 z-0 opacity-75"
         style={{
           backgroundImage:
-            "linear-gradient(180deg, #FFF7F9 0%, #FCE9F0 48%, #F7D4E0 100%)",
+            "linear-gradient(180deg, var(--surface-canvas) 0%, var(--surface-subtle) 100%)",
         }}
       />
     );
   }
 
-  if (config.preset === "grain") {
+  if (backgroundConfig.preset === "grain") {
     return (
       <div
         aria-hidden="true"
-        className="bg-grain-pattern pointer-events-none absolute inset-0 z-0"
+        className="bg-grain-pattern pointer-events-none fixed inset-0 z-0"
       />
     );
   }
 
-  if (config.preset === "photo") {
-    const photoSrc = config.customPhotoDataUrl || "/images/demo/hero-sunset.jpg";
-    const overlayAlpha = Math.min(0.92, Math.max(0.25, config.tintOpacity / 100));
+  if (backgroundConfig.preset === "photo" && backgroundConfig.customPhotoDataUrl) {
+    const overlayAlpha = Math.min(
+      0.92,
+      Math.max(0.25, backgroundConfig.tintOpacity / 100)
+    );
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <Image
-          src={photoSrc}
+          src={backgroundConfig.customPhotoDataUrl}
           alt=""
           fill
-          sizes="(max-width: 448px) 100vw, 448px"
+          sizes="100vw"
           className="object-cover"
         />
         <div
-          className="absolute inset-0 backdrop-blur-[2px]"
+          className="absolute inset-0"
           style={{
-            backgroundColor: `rgba(252, 239, 243, ${overlayAlpha.toFixed(2)})`,
+            backgroundColor: `color-mix(in srgb, var(--surface-canvas) ${Math.round(
+              overlayAlpha * 100
+            )}%, transparent)`,
           }}
         />
       </div>
@@ -134,44 +86,26 @@ export function BackgroundQuickRow({
 }: {
   onOpenPicker: () => void;
 }) {
-  const [config, setConfig] = useState<SpaceBackgroundConfig>(
-    DEFAULT_SPACE_BACKGROUND
-  );
-
-  useEffect(() => {
-    setConfig(loadSpaceBackground());
-    const sync = () => setConfig(loadSpaceBackground());
-    window.addEventListener(SPACE_BG_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(SPACE_BG_UPDATED_EVENT, sync);
-  }, []);
+  const { backgroundConfig, updateBackgroundConfig } = useSpace();
 
   const handleQuickSelect = (preset: BackgroundPreset) => {
     if (preset === "photo") {
       onOpenPicker();
       return;
     }
-    const next: SpaceBackgroundConfig = { ...config, preset };
-    setConfig(next);
-    saveSpaceBackground(next);
-    const auth = getFirebaseAuth();
-    const user = auth?.currentUser;
-    if (user && isFirebaseConfigured()) {
-      void getUserSpace(user.uid).then((space) => {
-        if (space) void saveCoupleBackgroundConfig(space.coupleId, next);
-      });
-    }
+    void updateBackgroundConfig({ ...backgroundConfig, preset });
   };
 
   return (
-    <div className="space-y-2.5 border-t border-paper-border pt-3">
+    <div className="space-y-2.5 border-t border-border-hairline pt-3">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+        <span className="text-xs font-semibold text-ink-secondary">
           Nền không gian
         </span>
         <button
           type="button"
           onClick={onOpenPicker}
-          className="text-xs font-semibold text-accent hover:underline"
+          className="min-h-[36px] text-xs font-semibold text-accent-ink hover:underline"
         >
           Tùy chỉnh chi tiết
         </button>
@@ -179,44 +113,35 @@ export function BackgroundQuickRow({
 
       <div className="grid grid-cols-4 gap-2">
         {PRESET_OPTIONS.map((opt) => {
-          const isActive = config.preset === opt.id;
+          const isActive = backgroundConfig.preset === opt.id;
           const isUpload = opt.id === "photo";
           return (
             <button
               key={opt.id}
               type="button"
               onClick={() => handleQuickSelect(opt.id)}
-              className="flex flex-col items-center gap-1.5 text-center"
+              className="flex min-h-[60px] flex-col items-center gap-1.5 text-center"
             >
               <span
-                className={`flex h-10 w-full items-center justify-center rounded-xl transition-all ${
+                className={`flex h-10 w-full items-center justify-center rounded-[10px] transition-colors ${
                   isActive
                     ? "border-2 border-accent"
                     : isUpload
-                      ? "border border-dashed border-accent/70 bg-accent-soft/50"
-                      : "border border-paper-border"
+                      ? "border border-dashed border-accent bg-accent-soft"
+                      : "border border-border-hairline bg-surface-subtle"
                 }`}
-                style={
-                  opt.id === "gradient"
-                    ? {
-                        backgroundImage:
-                          "linear-gradient(180deg, #FFF4F7 0%, #F6CBD9 100%)",
-                      }
-                    : opt.id === "grain"
-                      ? { backgroundColor: "#FBF2EC" }
-                      : opt.id === "petal"
-                        ? { backgroundColor: "#FCEFF3" }
-                        : undefined
-                }
               >
                 {isUpload && (
-                  <ImagePlus className="h-4 w-4 text-accent" strokeWidth={1.8} />
+                  <ImagePlus
+                    className="h-4 w-4 text-accent-ink"
+                    strokeWidth={1.8}
+                  />
                 )}
               </span>
               <span
-                className={`text-[11px] ${
+                className={`text-xs ${
                   isActive || isUpload
-                    ? "font-semibold text-accent"
+                    ? "font-semibold text-accent-ink"
                     : "text-ink-muted"
                 }`}
               >
@@ -237,115 +162,98 @@ export function BackgroundPickerSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState<SpaceBackgroundConfig>(
-    DEFAULT_SPACE_BACKGROUND
-  );
+  const { mode, space, coupleStatus, backgroundConfig, updateBackgroundConfig } =
+    useSpace();
+  const readOnly =
+    mode === "cloud" &&
+    isCoupleReadOnly(coupleStatus, space?.unpairEffectiveAtMs);
+  const [draft, setDraft] = useState<SpaceBackgroundConfig>(backgroundConfig);
+  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDraft(loadSpaceBackground());
+      setDraft(backgroundConfig);
+      setError(null);
     }
-  }, [open]);
+  }, [open, backgroundConfig]);
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    setError(null);
     try {
-      const dataUrl = await fileToCompressedDataUrl(file, 900, 0.78);
+      const dataUrl = await compressImageFileToDataUrl(file, 720);
       setDraft((prev) => ({
         ...prev,
         preset: "photo",
         customPhotoDataUrl: dataUrl,
       }));
-    } catch {
-      // Ignore invalid image files
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không xử lý được ảnh đã chọn."
+      );
     } finally {
       event.target.value = "";
     }
   };
 
-  const handleApply = () => {
-    saveSpaceBackground(draft);
-    const auth = getFirebaseAuth();
-    const user = auth?.currentUser;
-    if (user && isFirebaseConfigured()) {
-      void getUserSpace(user.uid).then((space) => {
-        if (space) void saveCoupleBackgroundConfig(space.coupleId, draft);
-      });
-    }
-    onClose();
-  };
-
-  const handleReset = () => {
-    const fresh = resetSpaceBackground();
-    setDraft(fresh);
-    const auth = getFirebaseAuth();
-    const user = auth?.currentUser;
-    if (user && isFirebaseConfigured()) {
-      void getUserSpace(user.uid).then((space) => {
-        if (space) void saveCoupleBackgroundConfig(space.coupleId, fresh);
-      });
+  const handleApply = async () => {
+    if (readOnly) return;
+    setError(null);
+    try {
+      await updateBackgroundConfig(draft);
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Chưa lưu được nền không gian."
+      );
     }
   };
 
-  const previewPhoto = draft.customPhotoDataUrl || "/images/demo/hero-sunset.jpg";
+  const handleReset = async () => {
+    if (readOnly) return;
+    setError(null);
+    try {
+      setDraft(DEFAULT_SPACE_BACKGROUND);
+      await updateBackgroundConfig(DEFAULT_SPACE_BACKGROUND);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Chưa đặt lại được nền mặc định."
+      );
+    }
+  };
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Đổi nền không gian">
       <div className="space-y-4">
-        {/* Live Preview Banner */}
-        <div className="relative h-24 overflow-hidden rounded-[20px] border border-paper-border">
-          {draft.preset === "photo" ? (
-            <>
-              <Image
-                src={previewPhoto}
-                alt="Xem trước nền không gian"
-                fill
-                sizes="342px"
-                className="object-cover"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundColor: `rgba(252, 239, 243, ${(draft.tintOpacity / 100).toFixed(2)})`,
-                }}
-              />
-            </>
-          ) : (
-            <div
-              className="absolute inset-0"
-              style={
-                draft.preset === "gradient"
-                  ? {
-                      backgroundImage:
-                        "linear-gradient(180deg, #FFF4F7 0%, #F6CBD9 100%)",
-                    }
-                  : draft.preset === "grain"
-                    ? { backgroundColor: "#FBF2EC" }
-                    : { backgroundColor: "#FCEFF3" }
-              }
+        <div className="relative h-24 overflow-hidden rounded-[14px] border border-border-hairline bg-surface-subtle">
+          {draft.preset === "photo" && draft.customPhotoDataUrl && (
+            <Image
+              src={draft.customPhotoDataUrl}
+              alt="Xem trước nền không gian"
+              fill
+              sizes="342px"
+              className="object-cover"
             />
           )}
-
           <div className="relative z-10 flex h-full items-center justify-between px-4">
-            <div className="rounded-2xl border border-paper-border bg-paper-surface/92 px-3.5 py-2 shadow-xs backdrop-blur-sm">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-accent">
+            <div className="rounded-[10px] border border-border-hairline bg-surface-card/95 px-3.5 py-2">
+              <p className="text-xs font-medium text-ink-secondary">
                 Xem trước nền không gian
               </p>
-              <p className="font-display text-sm font-semibold text-ink-primary">
-                318 ngày · Bạn & Minh Anh
+              <p className="text-sm font-semibold text-ink-primary">
+                Gốm men ngọc
               </p>
             </div>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white">
               <Check className="h-4 w-4" strokeWidth={2.2} />
             </span>
           </div>
         </div>
 
-        {/* 4 Preset Cards */}
         <div className="grid grid-cols-4 gap-2.5">
           {PRESET_OPTIONS.map((opt) => {
             const isSelected = draft.preset === opt.id;
@@ -359,38 +267,28 @@ export function BackgroundPickerSheet({
                 className="flex flex-col items-center gap-1.5"
               >
                 <span
-                  className={`relative h-20 w-full overflow-hidden rounded-2xl transition-all ${
+                  className={`relative flex h-16 w-full items-center justify-center overflow-hidden rounded-[10px] bg-surface-subtle ${
                     isSelected
-                      ? "border-2 border-accent shadow-xs"
-                      : "border border-paper-border"
+                      ? "border-2 border-accent"
+                      : "border border-border-hairline"
                   }`}
-                  style={
-                    opt.id === "petal"
-                      ? { backgroundColor: "#FCEFF3" }
-                      : opt.id === "gradient"
-                        ? {
-                            backgroundImage:
-                              "linear-gradient(180deg, #FFF4F7 0%, #F6CBD9 100%)",
-                          }
-                        : opt.id === "grain"
-                          ? { backgroundColor: "#FBF2EC" }
-                          : undefined
-                  }
                 >
-                  {opt.id === "photo" && (
+                  {opt.id === "photo" && draft.customPhotoDataUrl ? (
                     <Image
-                      src={previewPhoto}
+                      src={draft.customPhotoDataUrl}
                       alt=""
                       fill
                       sizes="80px"
                       className="object-cover"
                     />
-                  )}
+                  ) : opt.id === "photo" ? (
+                    <ImagePlus className="h-4 w-4 text-accent-ink" />
+                  ) : null}
                 </span>
                 <span
                   className={`text-xs ${
                     isSelected
-                      ? "font-semibold text-accent"
+                      ? "font-semibold text-accent-ink"
                       : "text-ink-secondary"
                   }`}
                 >
@@ -401,40 +299,47 @@ export function BackgroundPickerSheet({
           })}
         </div>
 
-        {/* Upload / Reset */}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[10px] bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+          >
+            {error}
+          </p>
+        )}
+
         <div className="flex gap-2">
           <input
             ref={fileRef}
             type="file"
             accept="image/*"
             aria-label="Chọn ảnh nền từ thư viện"
-            onChange={handleFileChange}
+            onChange={(e) => void handleFileChange(e)}
             className="hidden"
           />
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 py-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-accent-soft px-4 py-2 text-xs font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white"
           >
             <ImagePlus className="h-4 w-4" />
             <span>Chọn ảnh từ thư viện</span>
           </button>
           <button
             type="button"
-            onClick={handleReset}
-            className="rounded-2xl bg-paper-soft px-4 py-2.5 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+            onClick={() => void handleReset()}
+            className="min-h-[44px] rounded-[10px] border border-border-hairline bg-surface-subtle px-4 py-2 text-xs font-medium text-ink-secondary hover:text-ink-primary"
           >
             Mặc định
           </button>
         </div>
 
-        {/* Tint Opacity Slider */}
-        <div className="space-y-2 rounded-2xl border border-paper-border bg-paper-bg/70 p-3.5">
+        <div className="space-y-2 rounded-[14px] border border-border-hairline bg-surface-canvas p-3.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-ink-primary">
-              Độ dịu lớp phủ nền (giữ rõ chữ)
+              Độ dịu lớp phủ nền
             </span>
-            <span className="tabular-nums font-bold text-accent">
+            <span className="font-mono tabular-nums font-semibold text-accent-ink">
               {draft.tintOpacity}%
             </span>
           </div>
@@ -457,8 +362,9 @@ export function BackgroundPickerSheet({
 
         <button
           type="button"
-          onClick={handleApply}
-          className="w-full rounded-full bg-accent py-3 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+          disabled={readOnly}
+          onClick={() => void handleApply()}
+          className="min-h-[46px] w-full rounded-[10px] bg-accent py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted"
         >
           Áp dụng cho không gian
         </button>

@@ -3,6 +3,9 @@
     "name": "Love is a small thing",
     "shortName": "Small Thing",
     "tagline": "Ghi nhớ và nâng niu những điều nhỏ bé về nhau.",
+    "previewBanner": "Bạn đang xem thử dữ liệu mẫu",
+    "previewLoginCta": "Đăng nhập để lưu thật",
+    "quickCreate": "Tạo nhanh điều nhỏ bé",
     "soloBannerTitle": "Không gian của riêng bạn đã sẵn sàng",
     "soloBannerDesc": "Bạn có thể viết sổ tay, lưu kỷ niệm trước và mời người ấy ghép đôi bất cứ lúc nào."
   },
@@ -12,11 +15,12 @@
     "handbook": "Sổ tay",
     "memories": "Kỷ niệm",
     "dates": "Hẹn hò",
+    "expenses": "Chi tiêu chung",
     "settings": "Cài đặt"
   },
   "chat": {
     "title": "Nhắn tin",
-    "placeholder": "Nhắn gì đó cho Minh Anh..."
+    "placeholder": "Nhắn gì đó cho người ấy..."
   },
   "today": {
     "eyebrow": "Đếm ngày bên nhau",
@@ -27,13 +31,13 @@
     "nextMilestone": "Mốc sắp tới",
     "nextDate": "Buổi hẹn kế tiếp",
     "recentNotes": "Điều nhỏ bé gần đây",
-    "emptyMilestone": "Thêm ngày bắt đầu yêu hoặc sinh nhật 2 người để tự động đếm mốc.",
-    "emptyDate": "Chưa có lịch hẹn nào sắp tới. Khởi tạo 1 buổi hẹn nhỏ nhé.",
+    "emptyMilestone": "Thêm ngày bắt đầu yêu hoặc sinh nhật hai người để tự động đếm mốc.",
+    "emptyDate": "Chưa có lịch hẹn nào sắp tới. Tạo một buổi hẹn nhỏ nhé.",
     "emptyNotes": "Chưa có ghi chú nào. Viết điều đầu tiên bạn để ý về người ấy."
   },
   "handbook": {
     "title": "Sổ tay về nhau",
-    "subtitle": "Dị ứng, món ăn tủ, nước uống yêu thích, địa chỉ và những điều tinh tế bạn ghi nhớ.",
+    "subtitle": "Dị ứng, món ăn tủ, nước uống yêu thích, địa chỉ và những điều nhỏ bạn ghi nhớ.",
     "partnerTab": "Về người ấy",
     "mineTab": "Hồ sơ của tôi",
     "secretLabel": "Bí mật (chỉ mình tôi thấy)",
@@ -51,11 +55,11 @@
     "mapTab": "Bản đồ",
     "newMemory": "Viết kỷ niệm mới",
     "privateBadge": "Riêng tư",
-    "sharedBadge": "Chung 2 người"
+    "sharedBadge": "Chung hai người"
   },
   "dates": {
     "title": "Lịch hẹn & Mốc nhớ",
-    "subtitle": "Lên kế hoạch hẹn hò, xem dự báo thời tiết ngày hẹn, gợi ý địa điểm lịch trình và nhắc ngày đặc biệt.",
+    "subtitle": "Lên kế hoạch hẹn hò, xem dự báo thời tiết ngày hẹn, gợi ý điểm đến và nhắc ngày đặc biệt.",
     "createDate": "Lên lịch",
     "plansTab": "Lịch hẹn",
     "suggestTab": "Gợi ý",
@@ -66,13 +70,15 @@
   },
   "settings": {
     "title": "Cài đặt không gian",
-    "subtitle": "Ghép đôi, khóa mã PIN 4 số, nhắc lịch qua email và quyền riêng tư.",
+    "subtitle": "Ghép đôi, khóa mã PIN 4 số, chủ đề giao diện và quyền riêng tư.",
     "pairing": "Ghép đôi & Mã mời",
     "pinLock": "Khóa nhanh mã PIN 4 số",
-    "reminders": "Nhắc lịch qua Email",
+    "reminders": "Nhắc lịch & Tiện ích",
     "dangerZone": "Rời không gian & Tài khoản"
   },
   "common": {
-    "comingSoonSlice": "Đang hoàn thiện ở bước triển khai tiếp theo theo lộ trình v1."
+    "retry": "Thử lại",
+    "loading": "Đang tải dữ liệu...",
+    "comingSoonSlice": "Đang hoàn thiện tính năng."
   }
 }

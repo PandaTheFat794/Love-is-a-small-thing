@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#FAF6F0",
-    theme_color: "#FAF6F0",
+    background_color: "#EFF3F0",
+    theme_color: "#EFF3F0",
     lang: "vi",
     icons: [
       {

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { GET as getIcsRoute } from "@/app/api/dates/ics/route";
-import { buildDatePlanIcs, buildGoogleCalendarUrl } from "@/lib/date-planner/ics";
 import {
+  buildDatePlanIcs,
+  buildGoogleCalendarUrl,
   calculateDaysUntilDate,
   calculateLoveDays,
-} from "@/lib/date-planner/milestones";
+} from "@/lib/domain/dates";
 
 describe("Slice 4: Love day counter & milestone calculations", () => {
   it("computes total days together and next milestone label accurately", () => {

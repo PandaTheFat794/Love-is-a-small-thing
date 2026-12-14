@@ -1,5 +1,5 @@
-import { BentoHub } from "@/components/today/bento-hub";
+import { HomeWorkspace } from "@/components/home/home-workspace";
 
 export default function TodayPage() {
-  return <BentoHub />;
+  return <HomeWorkspace />;
 }

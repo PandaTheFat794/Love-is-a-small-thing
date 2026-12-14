@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { Delete, LockKeyhole } from "lucide-react";
 import {
   clearStoredPinRecord,
+  getPinLockoutState,
   isPinSessionUnlocked,
-  loadStoredPinRecord,
+  loadPinRecord,
+  recordPinFailure,
+  resetPinFailures,
   setPinSessionUnlocked,
   verifyPin,
   type StoredPinRecord,
-} from "@/lib/security/pin-lock";
+} from "@/lib/domain/pin-lock";
 
 const KEYPAD_DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -19,12 +22,14 @@ export function PinLockGate() {
   const [digits, setDigits] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
+  const [lockoutSec, setLockoutSec] = useState(0);
 
   useEffect(() => {
     const syncState = () => {
-      const stored = loadStoredPinRecord();
+      const stored = loadPinRecord();
       setRecord(stored);
       setLocked(Boolean(stored?.enabled && !isPinSessionUnlocked()));
+      setLockoutSec(getPinLockoutState().remainingSec);
     };
 
     syncState();
@@ -34,12 +39,26 @@ export function PinLockGate() {
     };
   }, []);
 
+  useEffect(() => {
+    if (lockoutSec <= 0) return;
+    const timer = window.setInterval(() => {
+      const next = getPinLockoutState();
+      setLockoutSec(next.remainingSec);
+      if (!next.isLocked) {
+        setError("");
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockoutSec]);
+
   if (!locked || !record?.enabled) {
     return null;
   }
 
+  const isTemporarilyLocked = lockoutSec > 0;
+
   const handleDigit = async (digit: string) => {
-    if (checking || digits.length >= 4) return;
+    if (checking || isTemporarilyLocked || digits.length >= 4) return;
     const next = `${digits}${digit}`;
     setDigits(next);
     setError("");
@@ -49,18 +68,26 @@ export function PinLockGate() {
       const ok = await verifyPin(next, record);
       setChecking(false);
       if (ok) {
+        resetPinFailures();
         setPinSessionUnlocked(true);
         setDigits("");
+        setLockoutSec(0);
         setLocked(false);
       } else {
-        setError("Mã PIN chưa đúng. Thử lại nhé.");
+        const lockout = recordPinFailure();
+        setLockoutSec(lockout.remainingSec);
+        setError(
+          lockout.isLocked
+            ? `Nhập sai quá 5 lần. Thử lại sau ${lockout.remainingSec} giây.`
+            : "Mã PIN chưa đúng. Thử lại nhé."
+        );
         setDigits("");
       }
     }
   };
 
   const handleBackspace = () => {
-    if (checking) return;
+    if (checking || isTemporarilyLocked) return;
     setDigits((prev) => prev.slice(0, -1));
     setError("");
   };
@@ -78,14 +105,14 @@ export function PinLockGate() {
       role="dialog"
       aria-modal="true"
       aria-label="Mở khóa ứng dụng bằng mã PIN 4 số"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-paper-bg/95 px-5 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-surface-canvas/95 px-5 backdrop-blur-md"
     >
-      <div className="paper-card w-full max-w-xs rounded-[28px] p-6 text-center shadow-xl">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent/12 text-accent">
+      <div className="surface-card w-full max-w-xs rounded-[14px] p-6 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
           <LockKeyhole className="h-5 w-5" />
         </div>
 
-        <h2 className="font-serif text-xl font-semibold text-ink-primary">
+        <h2 className="font-sans text-xl font-semibold text-ink-primary">
           Nhập mã PIN 4 số
         </h2>
         <p className="mt-1 text-xs text-ink-muted">
@@ -99,25 +126,31 @@ export function PinLockGate() {
               className={`h-3.5 w-3.5 rounded-full border transition-all ${
                 idx < digits.length
                   ? "scale-110 border-accent bg-accent"
-                  : "border-paper-border-strong bg-white"
+                  : "border-border-strong bg-surface-card"
               }`}
             />
           ))}
         </div>
 
-        {error ? (
-          <p className="mt-3 text-xs font-medium text-accent">{error}</p>
-        ) : (
-          <p className="mt-3 text-xs text-transparent select-none">.</p>
-        )}
+        <p
+          role={error || isTemporarilyLocked ? "alert" : undefined}
+          className={`mt-3 min-h-[18px] text-xs font-medium ${
+            error || isTemporarilyLocked ? "text-danger" : "text-transparent select-none"
+          }`}
+        >
+          {isTemporarilyLocked
+            ? `Nhập sai quá 5 lần. Thử lại sau ${lockoutSec} giây.`
+            : error || "."}
+        </p>
 
         <div className="mt-4 grid grid-cols-3 gap-2.5">
           {KEYPAD_DIGITS.map((digit) => (
             <button
               key={digit}
               type="button"
+              disabled={isTemporarilyLocked}
               onClick={() => void handleDigit(digit)}
-              className="flex h-12 items-center justify-center rounded-2xl border border-paper-border bg-white text-lg font-semibold text-ink-primary transition-colors hover:border-accent hover:text-accent active:scale-95"
+              className="flex h-12 items-center justify-center rounded-[10px] border border-border-hairline bg-surface-card text-lg font-semibold text-ink-primary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               {digit}
             </button>
@@ -125,16 +158,18 @@ export function PinLockGate() {
           <div />
           <button
             type="button"
+            disabled={isTemporarilyLocked}
             onClick={() => void handleDigit("0")}
-            className="flex h-12 items-center justify-center rounded-2xl border border-paper-border bg-white text-lg font-semibold text-ink-primary transition-colors hover:border-accent hover:text-accent active:scale-95"
+            className="flex h-12 items-center justify-center rounded-[10px] border border-border-hairline bg-surface-card text-lg font-semibold text-ink-primary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             0
           </button>
           <button
             type="button"
+            disabled={isTemporarilyLocked}
             aria-label="Xóa một số"
             onClick={handleBackspace}
-            className="flex h-12 items-center justify-center rounded-2xl border border-paper-border bg-paper-soft text-ink-secondary transition-colors hover:text-ink-primary active:scale-95"
+            className="flex h-12 items-center justify-center rounded-[10px] border border-border-hairline bg-surface-subtle text-ink-secondary transition-colors hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Delete className="h-5 w-5" />
           </button>
@@ -143,7 +178,7 @@ export function PinLockGate() {
         <button
           type="button"
           onClick={handleForgotPin}
-          className="mt-5 text-xs font-medium text-ink-muted underline-offset-4 hover:text-accent hover:underline"
+          className="mt-5 min-h-[44px] text-xs font-medium text-ink-muted underline-offset-4 hover:text-accent hover:underline"
         >
           Quên mã PIN? Đăng nhập lại
         </button>

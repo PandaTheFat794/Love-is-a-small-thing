@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildSimulatedWeather,
   classifyWeatherDay,
-} from "@/lib/date-planner/weather";
-import {
   generateDateSuggestions,
   type HandbookContext,
-} from "@/lib/date-planner/suggestions";
+} from "@/lib/domain/dates";
 
 const SAMPLE_HANDBOOK: HandbookContext = {
   allergies: ["Hải sản có vỏ (tôm, cua)", "Đậu phộng"],

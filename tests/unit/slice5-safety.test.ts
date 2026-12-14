@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { FirestoreMemory } from "@/lib/firebase/memories";
-import type { PartnerNote } from "@/lib/firebase/handbook";
+import type { FirestoreMemory } from "@/lib/domain/memories";
+import type { PartnerNote } from "@/lib/domain/handbook";
 import {
   ARCHIVE_RETENTION_DAYS,
   UNPAIR_COOLDOWN_DAYS,
   buildCoupleExportPayload,
-  computeArchiveExpiryIso,
-  computeUnpairEffectiveIso,
+  computeArchiveTiming,
+  computeUnpairTiming,
   getRemainingDays,
   isConfirmPhraseMatch,
   isCoupleReadOnly,
   isUnpairDue,
   mapDeleteAccountError,
-} from "@/lib/firebase/safety";
+} from "@/lib/domain/safety";
 
 describe("Slice 5: Unpair cool-down, read-only archive, privacy-safe export & deletion", () => {
   it("computes 7-day unpair and 30-day archive ISO timestamps + remaining days", () => {
     const now = new Date("2026-12-03T00:00:00.000Z");
-    const unpairIso = computeUnpairEffectiveIso(now);
-    const archiveIso = computeArchiveExpiryIso(now);
+    const unpairIso = computeUnpairTiming(now).unpairEffectiveAt;
+    const archiveIso = computeArchiveTiming(now).archiveExpiresAt;
 
     expect(getRemainingDays(unpairIso, now)).toBe(UNPAIR_COOLDOWN_DAYS);
     expect(getRemainingDays(archiveIso, now)).toBe(ARCHIVE_RETENTION_DAYS);
@@ -98,6 +98,7 @@ describe("Slice 5: Unpair cool-down, read-only archive, privacy-safe export & de
         title: "Nhật ký riêng của người ấy",
         content: "Ẩn",
         location: "Nhà",
+        images: ["/img.jpg"],
         image: "/img.jpg",
         isPrivate: true,
         reactionsByUser: {},
@@ -113,6 +114,7 @@ describe("Slice 5: Unpair cool-down, read-only archive, privacy-safe export & de
         title: "Đi dạo Hồ Tây",
         content: "Hoàng hôn đẹp",
         location: "Hồ Tây",
+        images: ["/img.jpg"],
         image: "/img.jpg",
         isPrivate: false,
         reactionsByUser: {},

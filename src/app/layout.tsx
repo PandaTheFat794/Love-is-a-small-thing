@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
-import { MobileShell } from "@/components/layout/mobile-shell";
+import { Be_Vietnam_Pro, JetBrains_Mono, Literata } from "next/font/google";
+import { AppShell } from "@/components/layout/app-shell";
+import { SpaceProvider } from "@/components/providers/space-provider";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -10,10 +11,18 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
-const bricolage = Bricolage_Grotesque({
+const literata = Literata({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-bricolage",
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-literata",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -40,7 +49,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#FCEFF3",
+  themeColor: "#FAFAFA",
 };
 
 export default function RootLayout({
@@ -51,11 +60,13 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      data-theme="rosewater"
-      className={`${beVietnamPro.variable} ${bricolage.variable}`}
+      data-theme="celadon"
+      className={`${beVietnamPro.variable} ${literata.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans antialiased">
-        <MobileShell>{children}</MobileShell>
+        <SpaceProvider>
+          <AppShell>{children}</AppShell>
+        </SpaceProvider>
       </body>
     </html>
   );

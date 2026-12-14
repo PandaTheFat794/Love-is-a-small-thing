@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ExpensesPreview } from "@/components/expenses/expenses-preview";
+import { ExpensesWorkspace } from "@/components/expenses/expenses-workspace";
 
 export const metadata: Metadata = {
-  title: "Quản lý chi tiêu",
+  title: "Chi tiêu chung",
 };
 
 export default function ExpensesPage() {
-  return <ExpensesPreview />;
+  return <ExpensesWorkspace />;
 }

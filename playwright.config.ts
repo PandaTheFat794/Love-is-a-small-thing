@@ -26,6 +26,18 @@ export default defineConfig({
             : undefined),
       },
     },
+    {
+      name: "desktop-chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        channel:
+          process.env.PW_CHANNEL ||
+          (process.platform === "win32" && !process.env.CI
+            ? "msedge"
+            : undefined),
+      },
+    },
   ],
   webServer: {
     command:

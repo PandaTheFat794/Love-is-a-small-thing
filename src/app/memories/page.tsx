@@ -1,5 +1,5 @@
-import { MemoriesPreview } from "@/components/memories/memories-preview";
+import { MemoriesWorkspace } from "@/components/memories/memories-workspace";
 
 export default function MemoriesPage() {
-  return <MemoriesPreview />;
+  return <MemoriesWorkspace />;
 }

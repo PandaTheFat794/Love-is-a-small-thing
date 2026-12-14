@@ -1,5 +1,5 @@
-import { DatesPreview } from "@/components/dates/dates-preview";
+import { DatesWorkspace } from "@/components/dates/dates-workspace";
 
 export default function DatesPage() {
-  return <DatesPreview />;
+  return <DatesWorkspace />;
 }

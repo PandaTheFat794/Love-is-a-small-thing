@@ -37,32 +37,30 @@ export function BottomSheet({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="sheet-backdrop-enter absolute inset-0 bg-ink-primary/32 backdrop-blur-[2px]"
+        className="sheet-backdrop-enter absolute inset-0 bg-ink-primary/35 backdrop-blur-[2px]"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sheet-panel-enter pb-safe relative flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-[28px] border-t border-paper-border bg-paper-surface px-5 pt-3 shadow-[0_-16px_40px_-20px_rgba(110,28,54,0.22)]"
+        className="sheet-panel-enter pb-safe relative flex max-h-[85dvh] w-full max-w-[460px] flex-col rounded-t-[28px] bg-surface-card px-5 pt-3 shadow-[0_-16px_48px_rgba(17,24,39,0.16)]"
       >
         <div
           aria-hidden="true"
-          className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-paper-border"
+          className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border-strong"
         />
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
-          <h2 className="font-display text-[18px] font-bold text-ink-primary">
-            {title}
-          </h2>
+          <h2 className="text-[18px] font-semibold text-ink-primary">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-paper-soft text-ink-secondary transition-colors hover:text-ink-primary"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-subtle text-ink-secondary transition-colors hover:text-ink-primary"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="overflow-y-auto overscroll-contain pb-3">{children}</div>
+        <div className="overflow-y-auto overscroll-contain pb-4">{children}</div>
       </div>
     </div>,
     document.body

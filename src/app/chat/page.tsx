@@ -1,5 +1,5 @@
-import { ChatPreview } from "@/components/chat/chat-preview";
+import { ChatWorkspace } from "@/components/chat/chat-workspace";
 
 export default function ChatPage() {
-  return <ChatPreview />;
+  return <ChatWorkspace />;
 }

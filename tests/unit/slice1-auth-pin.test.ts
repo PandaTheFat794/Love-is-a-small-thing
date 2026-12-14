@@ -1,23 +1,18 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  checkJoinRateLimitSync as checkJoinRateLimit,
   generateInviteCode,
   getInviteExpiryIso,
   mapJoinCoupleError,
   normalizeInviteCode,
-  resetJoinRateLimitForTests,
-} from "@/lib/couples/invite";
+} from "@/lib/domain/invite";
 import {
   createPinRecord,
   isValidPinFormat,
   verifyPin,
-} from "@/lib/security/pin-lock";
+} from "@/lib/domain/pin-lock";
+import { rateLimit } from "@/lib/rate-limit";
 
 describe("Slice 1: Invite pairing helpers", () => {
-  beforeEach(() => {
-    resetJoinRateLimitForTests();
-  });
-
   it("generates unambiguous 8-character uppercase invite codes", () => {
     const code = generateInviteCode();
     expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
@@ -54,28 +49,15 @@ describe("Slice 1: Invite pairing helpers", () => {
     });
   });
 
-  it("enforces sliding-window rate limits on join attempts", () => {
-    const now = 1_700_000_000_000;
-    for (let i = 0; i < 5; i += 1) {
-      expect(
-        checkJoinRateLimit("user-1", { maxAttempts: 5, windowMs: 60_000, nowMs: now + i })
-          .allowed
-      ).toBe(true);
-    }
-    const blocked = checkJoinRateLimit("user-1", {
-      maxAttempts: 5,
-      windowMs: 60_000,
-      nowMs: now + 1000,
+  it("falls back safely on rateLimit when Redis env vars are absent", async () => {
+    const req = new Request("http://localhost:3000/api/weather");
+    const result = await rateLimit(req, {
+      maxAttempts: 10,
+      windowSec: 60,
+      prefix: "test",
     });
-    expect(blocked.allowed).toBe(false);
-    expect(blocked.retryAfterSec).toBeGreaterThan(0);
-
-    const afterWindow = checkJoinRateLimit("user-1", {
-      maxAttempts: 5,
-      windowMs: 60_000,
-      nowMs: now + 61_000,
-    });
-    expect(afterWindow.allowed).toBe(true);
+    expect(result.allowed).toBe(true);
+    expect(result.limit).toBe(10);
   });
 });
 

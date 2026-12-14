@@ -1,5 +1,5 @@
-import { HandbookPreview } from "@/components/handbook/handbook-preview";
+import { HandbookWorkspace } from "@/components/handbook/handbook-workspace";
 
 export default function HandbookPage() {
-  return <HandbookPreview />;
+  return <HandbookWorkspace />;
 }

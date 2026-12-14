@@ -10,110 +10,32 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { z } from "zod";
-import { type ItineraryStop } from "@/lib/date-planner/suggestions";
+import {
+  bucketItemInputSchema,
+  datePlanInputSchema,
+  heroSettingsPatchSchema,
+  milestoneInputSchema,
+  type ChecklistItem,
+  type CoupleHeroSettings,
+  type FirestoreBucketItem,
+  type FirestoreDatePlan,
+  type FirestoreMilestone,
+} from "@/lib/domain/dates";
 import { getFirebaseDb } from "@/lib/firebase/client";
 
-export interface ChecklistItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-export interface FirestoreDatePlan {
-  id: string;
-  createdBy: string;
-  title: string;
-  location: string;
-  date: string;
-  time: string;
-  statusLabel: string;
-  itinerary: ItineraryStop[];
-  checklist: ChecklistItem[];
-  createdAtMs: number;
-}
-
-export interface FirestoreBucketItem {
-  id: string;
-  createdBy: string;
-  title: string;
-  category: string;
-  note: string;
-  isDone: boolean;
-  createdAtMs: number;
-}
-
-export interface FirestoreMilestone {
-  id: string;
-  createdBy: string;
-  title: string;
-  milestoneDate: string;
-  isRecurringYearly: boolean;
-  createdAtMs: number;
-}
-
-export interface CoupleHeroSettings {
-  coupleName: string;
-  anniversaryDate: string | null;
-  coverDataUrl: string | null;
-}
-
-export const datePlanInputSchema = z.object({
-  title: z.string().trim().min(1, "Vui lòng nhập tên buổi hẹn.").max(140),
-  location: z.string().trim().max(200),
-  date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.string().trim().regex(/^\d{2}:\d{2}$/),
-  statusLabel: z.string().trim().max(40),
-  itinerary: z
-    .array(
-      z.object({
-        time: z.string().trim().max(20),
-        title: z.string().trim().max(140),
-        place: z.string().trim().max(200),
-        note: z.string().trim().max(300),
-        isIndoor: z.boolean(),
-        mapsUrl: z.string().trim().max(500),
-      })
-    )
-    .max(10),
-  checklist: z
-    .array(
-      z.object({
-        id: z.string().trim().max(80),
-        text: z.string().trim().max(200),
-        done: z.boolean(),
-      })
-    )
-    .max(20),
-});
-
-export const bucketItemInputSchema = z.object({
-  title: z.string().trim().min(1, "Vui lòng nhập điều muốn làm.").max(160),
-  category: z.string().trim().min(1).max(40),
-  note: z.string().trim().max(300),
-});
-
-export const milestoneInputSchema = z.object({
-  title: z.string().trim().min(1, "Vui lòng nhập tên mốc nhớ.").max(120),
-  milestoneDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày mốc nhớ phải theo định dạng YYYY-MM-DD."),
-  isRecurringYearly: z.boolean(),
-});
-
-export const heroSettingsPatchSchema = z.object({
-  anniversaryDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
-  coverDataUrl: z
-    .string()
-    .max(260_000, "Ảnh bìa quá lớn, vui lòng chọn ảnh nhỏ hơn.")
-    .nullable()
-    .optional(),
-});
+export {
+  bucketItemInputSchema,
+  datePlanInputSchema,
+  heroSettingsPatchSchema,
+  milestoneInputSchema,
+};
+export type {
+  ChecklistItem,
+  CoupleHeroSettings,
+  FirestoreBucketItem,
+  FirestoreDatePlan,
+  FirestoreMilestone,
+};
 
 export async function loadCoupleHeroSettings(
   coupleId: string
@@ -142,7 +64,7 @@ export async function updateCoupleHeroSettings(
 ): Promise<void> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = heroSettingsPatchSchema.parse(patch);
@@ -157,7 +79,7 @@ export async function loadDatePlans(
 ): Promise<FirestoreDatePlan[]> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const snap = await getDocs(
@@ -191,7 +113,7 @@ export async function createDatePlan(
 ): Promise<FirestoreDatePlan> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = datePlanInputSchema.parse(input);
@@ -227,7 +149,7 @@ export async function updateDatePlan(
 ): Promise<void> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   await updateDoc(doc(db, "couples", coupleId, "date_plans", planId), {
@@ -241,7 +163,7 @@ export async function loadBucketList(
 ): Promise<FirestoreBucketItem[]> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const snap = await getDocs(
@@ -272,7 +194,7 @@ export async function createBucketItem(
 ): Promise<FirestoreBucketItem> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = bucketItemInputSchema.parse(input);
@@ -296,12 +218,28 @@ export async function createBucketItem(
   };
 }
 
+export async function toggleBucketItemDone(
+  coupleId: string,
+  itemId: string,
+  isDone: boolean
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) {
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
+  }
+
+  await updateDoc(doc(db, "couples", coupleId, "bucket_list", itemId), {
+    isDone,
+    updatedAt: serverTimestamp(),
+  });
+}
+
 export async function loadMilestones(
   coupleId: string
 ): Promise<FirestoreMilestone[]> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const snap = await getDocs(
@@ -331,7 +269,7 @@ export async function createMilestone(
 ): Promise<FirestoreMilestone> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = milestoneInputSchema.parse(input);

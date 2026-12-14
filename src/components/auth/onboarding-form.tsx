@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { useSpace } from "@/components/providers/space-provider";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { createSoloSpaceForUser } from "@/lib/firebase/pairing";
 
 export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
   const router = useRouter();
+  const { refreshSpace } = useSpace();
   const [displayName, setDisplayName] = useState("");
   const [nickname, setNickname] = useState("");
   const [anniversaryDate, setAnniversaryDate] = useState("");
@@ -27,56 +29,47 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
     setLoading(true);
     try {
       const auth = getFirebaseAuth();
-      if (isFirebaseConfigured() && auth) {
-        await auth.authStateReady();
-        const user = auth.currentUser;
-        if (!user) {
-          router.push(`/login?next=${encodeURIComponent(safeNext)}`);
-          return;
-        }
-        await createSoloSpaceForUser({
-          uid: user.uid,
-          email: user.email ?? "",
-          displayName,
-          nickname,
-          anniversaryDate,
-        });
-        router.push(safeNext);
-        router.refresh();
+      if (!isFirebaseConfigured() || !auth) {
+        setError("Cần kết nối tài khoản trực tuyến để tạo không gian thật.");
         return;
       }
 
-      const res = await fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          displayName,
-          nickname,
-          anniversaryDate,
-        }),
-      });
-      if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error ?? "Không thể khởi tạo không gian.");
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      if (!user) {
+        router.push(`/login?next=${encodeURIComponent(safeNext)}`);
         return;
       }
+
+      await createSoloSpaceForUser({
+        uid: user.uid,
+        email: user.email ?? "",
+        displayName,
+        nickname,
+        anniversaryDate,
+      });
+      await refreshSpace();
       router.push(safeNext);
       router.refresh();
-    } catch {
-      setError("Không thể khởi tạo không gian. Vui lòng thử lại.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không thể khởi tạo không gian. Vui lòng thử lại."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-2 pt-2">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
+    <div className="mx-auto max-w-md space-y-5 pt-4">
+      <header className="space-y-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-ink">
           <Sparkles className="h-3.5 w-3.5" />
           <span>Khởi tạo không gian riêng</span>
         </div>
-        <h1 className="font-serif text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink-primary">
+        <h1 className="font-sans text-[28px] font-semibold leading-tight text-ink-primary">
           Chào bạn mới
         </h1>
         <p className="text-sm leading-relaxed text-ink-secondary">
@@ -88,7 +81,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="paper-card rounded-[24px] p-5 space-y-4"
+        className="surface-card space-y-4 rounded-[14px] p-5"
       >
         <label className="block space-y-1">
           <span className="text-xs font-medium text-ink-secondary">
@@ -103,7 +96,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
               if (error) setError(null);
             }}
             placeholder="Ví dụ: Minh Quân"
-            className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
+            className="min-h-[44px] w-full rounded-[10px] border border-border-hairline bg-surface-card px-3.5 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
         </label>
 
@@ -117,7 +110,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="Ví dụ: Gấu, Mèo..."
-            className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
+            className="min-h-[44px] w-full rounded-[10px] border border-border-hairline bg-surface-card px-3.5 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
         </label>
 
@@ -129,14 +122,14 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
             type="date"
             value={anniversaryDate}
             onChange={(e) => setAnniversaryDate(e.target.value)}
-            className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none focus:border-accent"
+            className="min-h-[44px] w-full rounded-[10px] border border-border-hairline bg-surface-card px-3.5 py-2 text-sm text-ink-primary outline-none focus:border-accent"
           />
         </label>
 
         {error && (
           <p
             role="alert"
-            className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent"
+            className="rounded-[10px] bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
           >
             {error}
           </p>
@@ -145,7 +138,7 @@ export function OnboardingForm({ nextPath = "/" }: { nextPath?: string }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+          className="min-h-[44px] w-full rounded-[10px] bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
         >
           {loading ? "Đang mở không gian..." : "Bắt đầu dùng ngay"}
         </button>

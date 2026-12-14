@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { buildDatePlanIcs } from "@/lib/date-planner/ics";
-import { rateLimit, addRateLimitHeaders, createRateLimitResponse } from "@/lib/rate-limit";
+import { buildDatePlanIcs } from "@/lib/domain/dates";
+import {
+  addRateLimitHeaders,
+  createRateLimitResponse,
+  rateLimit,
+} from "@/lib/rate-limit";
 
 const icsQuerySchema = z.object({
   id: z.string().trim().max(80).optional(),
@@ -19,7 +23,6 @@ const icsQuerySchema = z.object({
   description: z.string().trim().max(1000).optional(),
 });
 
-// 20 requests per minute per IP
 const RATE_LIMIT_OPTIONS = { maxAttempts: 20, windowSec: 60, prefix: "ics" };
 
 export async function GET(request: Request | NextRequest) {
@@ -40,7 +43,17 @@ export async function GET(request: Request | NextRequest) {
 
   if (!parsed.success) {
     const res = NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Tham số lịch hẹn không hợp lệ." },
+      {
+        error: {
+          code: "VALIDATION_ERROR",
+          message:
+            parsed.error.issues[0]?.message ?? "Tham số lịch hẹn không hợp lệ.",
+          details: parsed.error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        },
+      },
       { status: 400 }
     );
     return addRateLimitHeaders(res, rl);

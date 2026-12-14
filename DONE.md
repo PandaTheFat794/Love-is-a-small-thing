@@ -151,3 +151,16 @@
   - `npm test` → PASS (`Test Files 10 passed (10)`, `Tests 38 passed (38)` — gồm `tests/unit/expenses.test.ts` & test `audio` trong `slice3-memories-chat.test.ts`)
   - `npm run build` → PASS (`Compiled successfully in 3.3s`, `15/15` routes gồm `/expenses`, First Load JS shared `103 kB`)
   - `npm run test:e2e` → PASS (`2 passed (18.1s)` trên `mobile-chrome` `390×844` ở bản production cổng `3005`, kiểm tra đủ `Chi tiêu tháng này` -> `/expenses`, tab `Nhật ký`, `Chuỗi giữ lửa` 14→15 ngày)
+
+## 2026-12-14 — v2 Clean Rebuild (Gốm Men Ngọc & Ấn Đỏ, Tasks 0–7, Gate 3)
+- Xây dựng lại toàn bộ 7 module (`/`, `/handbook`, `/memories`, `/chat`, `/dates`, `/expenses`, `/settings`) cùng `/login`, `/onboarding`, `/invite/[code]` theo visual world **Gốm Men Ngọc & Ấn Đỏ** (`celadon`, `oatmilk`, `indigo`, `midnight` dark mode WCAG AA), font `Be Vietnam Pro` + `Literata` + `JetBrains Mono` (`tabular-nums`), Desktop `248px` left pine rail + bố cục 2 cột (`1280×800`) và Mobile 1 tay (`390×844`).
+- Tách kiến trúc 4 lớp (`src/lib/domain/`, `src/lib/firebase/`, `src/lib/preview/`, `src/components/*`), gỡ `@supabase/*`, xóa `supabase/` và `call-overlay.tsx`, bổ sung đăng tối đa 4 ảnh/kỷ niệm (`<= 720 KB`), lọc truy vấn 2 nhánh tránh `PERMISSION_DENIED`, gộp `solo -> active` 2 pha idempotent, khóa ghi hết hạn `unpair_pending` / `archived`, bổ sung CSP cho Google Sign-In (`apis.google.com`, `*.firebaseapp.com`), và xử lý toàn bộ phát hiện P1 từ Visual Review + Goldfish Tier 4 Review.
+- **Đường dẫn dự án**: `d:\Code\Trường rác\Love is a small thing`
+- **Kiểm chứng thực tế (`measured`, sau chỉnh sửa cuối cùng):**
+  - `npm test` → PASS (`Test Files 16 passed (16)`, `Tests 67 passed (67)`)
+  - `npm run typecheck` → PASS (`tsc --noEmit`, exit `0`)
+  - `npm run lint` → PASS (`0 errors`, `11 warnings` `@next/next/no-img-element` trên ảnh base64/data URL động)
+  - `npm run build` → PASS (`15/15` routes compiled cleanly, First Load JS shared `103 kB`)
+  - `npx playwright test --workers=1` (`PLAYWRIGHT_USE_START=1`, port `3006`) → PASS (`6/6` tests trên `mobile-chrome` `390×844` + `desktop-chromium` `1280×800`, `0` lỗi console/CSP/page, `0` tràn ngang)
+  - `impeccable detect --json --changed` → `[]` (`0` vi phạm craft floor)
+  - Visual Finish Reviewer (14 PNG trong `.impeccable/review/`) & Goldfish Tier 4 Reviewer → `0 P0 / 0 P1` sau vòng vá; `npm audit --audit-level=high` ghi nhận `10` upstream advisories (`2 moderate`, `6 high`, `2 critical` thuộc `firebase`/`@grpc/grpc-js`, `next@15`/`postcss`, `vitest`/`tinypool`, `zod` — giữ nguyên không ép major upgrade ngoài phạm vi).

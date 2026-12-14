@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -12,6 +11,7 @@ import {
   signInWithRedirect,
 } from "firebase/auth";
 import { Heart, Mail, ShieldAlert } from "lucide-react";
+import { useSpace } from "@/components/providers/space-provider";
 import {
   getFirebaseAuth,
   googleProvider,
@@ -29,6 +29,7 @@ export function LoginForm({
   initialError?: string;
 }) {
   const router = useRouter();
+  const { refreshSpace } = useSpace();
   const firebaseReady = isFirebaseConfigured();
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
@@ -41,6 +42,7 @@ export function LoginForm({
 
   const routeAfterAuth = useCallback(
     async (uid: string) => {
+      await refreshSpace();
       const space = await getUserSpace(uid);
       if (!space) {
         router.push(`/onboarding?next=${encodeURIComponent(safeNext)}`);
@@ -49,7 +51,7 @@ export function LoginForm({
       }
       router.refresh();
     },
-    [router, safeNext]
+    [refreshSpace, router, safeNext]
   );
 
   useEffect(() => {
@@ -97,25 +99,17 @@ export function LoginForm({
 
     const auth = getFirebaseAuth();
     if (!firebaseReady || !auth) {
-      router.push(`/onboarding?next=${encodeURIComponent(safeNext)}`);
+      setError("Tính năng đăng nhập trực tuyến chưa được bật trong môi trường này.");
       return;
     }
 
     setLoading(true);
     try {
       if (mode === "signin") {
-        const cred = await signInWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
+        const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
         await routeAfterAuth(cred.user.uid);
       } else {
-        const cred = await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
+        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         await routeAfterAuth(cred.user.uid);
       }
     } catch (err) {
@@ -140,7 +134,7 @@ export function LoginForm({
     setError(null);
     const auth = getFirebaseAuth();
     if (!firebaseReady || !auth) {
-      router.push(`/onboarding?next=${encodeURIComponent(safeNext)}`);
+      setError("Tính năng đăng nhập trực tuyến chưa được bật trong môi trường này.");
       return;
     }
 
@@ -162,18 +156,14 @@ export function LoginForm({
           "Đăng nhập nhanh bằng Google hiện chưa sẵn sàng, bạn hãy đăng nhập bằng email nhé."
         );
       } else if (code === "auth/unauthorized-domain") {
-        setError(
-          "Đường dẫn trang web hiện tại chưa được cấp phép đăng nhập."
-        );
+        setError("Tên miền hiện tại chưa được cấp phép đăng nhập.");
       } else if (
         code === "auth/popup-closed-by-user" ||
         code === "auth/cancelled-popup-request"
       ) {
         setError("Bạn đã đóng cửa sổ đăng nhập Google.");
       } else {
-        setError(
-          `Không thể đăng nhập Google${code ? ` (${code})` : ""}. Vui lòng thử lại.`
-        );
+        setError("Không thể đăng nhập bằng Google lúc này. Vui lòng thử lại.");
       }
     } finally {
       setLoading(false);
@@ -181,70 +171,39 @@ export function LoginForm({
   };
 
   return (
-    <div className="space-y-5 pt-2">
-      <header className="flex flex-col items-center space-y-3 text-center">
-        <div className="bento-tile flex h-12 w-12 items-center justify-center rounded-2xl text-accent">
+    <div className="mx-auto max-w-md space-y-5 pt-4">
+      <header className="flex flex-col items-center space-y-2.5 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-rail text-white">
           <Heart className="h-6 w-6 fill-current" />
         </div>
-
-        {/* Dual Tilted Polaroid Collage */}
-        <div className="relative flex h-44 w-64 items-center justify-center">
-          <div className="bento-tile relative h-40 w-32 -rotate-6 overflow-hidden rounded-2xl p-1.5">
-            <div className="relative h-full w-full overflow-hidden rounded-xl">
-              <Image
-                src="/images/demo/hero-sunset.jpg"
-                alt="Hoàng hôn bên nhau"
-                fill
-                sizes="128px"
-                className="object-cover"
-              />
-            </div>
-          </div>
-          <div className="bento-tile relative -ml-4 h-40 w-32 rotate-6 overflow-hidden rounded-2xl p-1.5">
-            <div className="relative h-full w-full overflow-hidden rounded-xl">
-              <Image
-                src="/images/demo/coffee-date.jpg"
-                alt="Cà phê hẹn hò"
-                fill
-                sizes="128px"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-accent">
-          <span>Love is a small thing</span>
-        </div>
-        <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink-primary">
+        <h1 className="font-sans text-[26px] font-semibold leading-tight text-ink-primary">
           {mode === "signin" ? "Đăng nhập" : "Tạo tài khoản mới"}
         </h1>
-        <p className="max-w-xs text-xs leading-relaxed text-ink-secondary">
-          Không gian riêng tư cho hai người — bắt đầu viết sổ tay ngay từ 1
-          người, ghép đôi bất cứ lúc nào.
+        <p className="max-w-xs text-sm leading-relaxed text-ink-secondary">
+          Không gian riêng tư cho hai người. Bắt đầu từ một mình và ghép đôi bất cứ lúc nào.
         </p>
       </header>
 
       {!firebaseReady && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-paper-border-strong bg-white/80 p-3.5 text-xs leading-relaxed text-ink-secondary">
+        <div className="flex items-start gap-2.5 rounded-[14px] border border-border-strong bg-surface-card p-3.5 text-xs leading-relaxed text-ink-secondary">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <div>
-            Chế độ dùng thử: dữ liệu đang được lưu trực tiếp trên thiết bị của bạn.
+            Chế độ xem thử: máy chủ đăng nhập chưa được cấu hình trên môi trường này.
           </div>
         </div>
       )}
 
-      <div className="paper-card rounded-[24px] p-5 space-y-4">
-        <div className="grid grid-cols-2 rounded-full bg-paper-soft p-1 text-xs font-medium">
+      <div className="surface-card space-y-4 rounded-[14px] p-5">
+        <div className="grid grid-cols-2 rounded-[10px] bg-surface-subtle p-1 text-xs font-medium">
           <button
             type="button"
             onClick={() => {
               setMode("signin");
               setError(null);
             }}
-            className={`rounded-full py-2 transition-colors ${
+            className={`min-h-[40px] rounded-[8px] transition-colors ${
               mode === "signin"
-                ? "bg-white text-ink-primary shadow-sm"
+                ? "bg-surface-card font-semibold text-ink-primary"
                 : "text-ink-muted hover:text-ink-primary"
             }`}
           >
@@ -256,9 +215,9 @@ export function LoginForm({
               setMode("signup");
               setError(null);
             }}
-            className={`rounded-full py-2 transition-colors ${
+            className={`min-h-[40px] rounded-[8px] transition-colors ${
               mode === "signup"
-                ? "bg-white text-ink-primary shadow-sm"
+                ? "bg-surface-card font-semibold text-ink-primary"
                 : "text-ink-muted hover:text-ink-primary"
             }`}
           >
@@ -270,15 +229,15 @@ export function LoginForm({
           type="button"
           disabled={loading}
           onClick={() => void handleGoogleLogin()}
-          className="flex w-full items-center justify-center gap-2 rounded-full border border-paper-border-strong bg-white px-4 py-2.5 text-sm font-medium text-ink-primary transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] border border-border-strong bg-surface-card px-4 py-2.5 text-sm font-medium text-ink-primary transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
         >
           <span>Tiếp tục với Google</span>
         </button>
 
-        <div className="flex items-center gap-3 text-[11px] text-ink-muted">
-          <span className="h-px flex-1 bg-paper-border" />
+        <div className="flex items-center gap-3 text-xs text-ink-muted">
+          <span className="h-px flex-1 bg-border-hairline" />
           <span>hoặc bằng Email</span>
-          <span className="h-px flex-1 bg-paper-border" />
+          <span className="h-px flex-1 bg-border-hairline" />
         </div>
 
         <form noValidate onSubmit={handleEmailAuth} className="space-y-3">
@@ -292,7 +251,7 @@ export function LoginForm({
                 if (error) setError(null);
               }}
               placeholder="ban@example.com"
-              className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
+              className="min-h-[44px] w-full rounded-[10px] border border-border-hairline bg-surface-card px-3.5 py-2 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
             />
           </label>
 
@@ -309,14 +268,14 @@ export function LoginForm({
                 if (error) setError(null);
               }}
               placeholder="Tối thiểu 6 ký tự"
-              className="w-full rounded-2xl border border-paper-border bg-white px-3.5 py-2.5 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
+              className="min-h-[44px] w-full rounded-[10px] border border-border-hairline bg-surface-card px-3.5 py-2 text-sm text-ink-primary outline-none transition-colors focus:border-accent"
             />
           </label>
 
           {error && (
             <p
               role="alert"
-              className="rounded-xl bg-accent/10 px-3 py-2 text-xs font-medium text-accent"
+              className="rounded-[10px] bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
             >
               {error}
             </p>
@@ -325,7 +284,7 @@ export function LoginForm({
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
           >
             <Mail className="h-4 w-4" />
             <span>
@@ -342,7 +301,7 @@ export function LoginForm({
       <p className="text-center text-xs text-ink-muted">
         <Link
           href="/"
-          className="underline-offset-4 hover:text-accent hover:underline"
+          className="inline-flex min-h-[44px] items-center underline-offset-4 hover:text-accent hover:underline"
         >
           Quay lại trang chủ
         </Link>

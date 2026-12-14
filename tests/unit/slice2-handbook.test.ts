@@ -67,7 +67,7 @@ describe("Slice 2: Handbook visibility & schema validation", () => {
 
     expect(handbookProfileSchema.safeParse(profile).success).toBe(true);
 
-    const oversized = { ...profile, avatarDataUrl: "x".repeat(180_005) };
+    const oversized = { ...profile, avatarDataUrl: "x".repeat(220_005) };
     expect(handbookProfileSchema.safeParse(oversized).success).toBe(false);
 
     expect(

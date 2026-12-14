@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { fetchDateWeather } from "@/lib/date-planner/weather";
-import { rateLimit, addRateLimitHeaders, createRateLimitResponse } from "@/lib/rate-limit";
+import { fetchDateWeather } from "@/lib/domain/dates";
+import {
+  addRateLimitHeaders,
+  createRateLimitResponse,
+  rateLimit,
+} from "@/lib/rate-limit";
 
 const querySchema = z.object({
-  city: z.string().trim().min(1).max(80),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  city: z.string().trim().min(1, "Vui lòng chọn thành phố.").max(80),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày hẹn phải đúng định dạng YYYY-MM-DD."),
 });
 
-// 10 requests per minute per IP
 const RATE_LIMIT_OPTIONS = { maxAttempts: 10, windowSec: 60, prefix: "weather" };
 
 export async function GET(request: Request | NextRequest) {
@@ -26,15 +31,36 @@ export async function GET(request: Request | NextRequest) {
   if (!parsed.success) {
     const res = NextResponse.json(
       {
-        error:
-          "Thiếu hoặc sai tham số city / date (định dạng YYYY-MM-DD).",
+        error: {
+          code: "VALIDATION_ERROR",
+          message:
+            parsed.error.issues[0]?.message ??
+            "Thiếu hoặc sai tham số thành phố và ngày hẹn.",
+          details: parsed.error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        },
       },
       { status: 400 }
     );
     return addRateLimitHeaders(res, rl);
   }
 
-  const forecast = await fetchDateWeather(parsed.data);
-  const res = NextResponse.json(forecast, { status: 200 });
-  return addRateLimitHeaders(res, rl);
+  try {
+    const forecast = await fetchDateWeather(parsed.data);
+    const res = NextResponse.json(forecast, { status: 200 });
+    return addRateLimitHeaders(res, rl);
+  } catch {
+    const res = NextResponse.json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Không thể tra cứu thời tiết lúc này. Vui lòng thử lại sau.",
+        },
+      },
+      { status: 500 }
+    );
+    return addRateLimitHeaders(res, rl);
+  }
 }

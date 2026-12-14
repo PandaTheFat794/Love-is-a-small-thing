@@ -20,6 +20,47 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+function renderMarkers(
+  L: typeof import("leaflet"),
+  map: import("leaflet").Map,
+  layer: import("leaflet").LayerGroup,
+  items: readonly MapVisitedPlace[],
+  activeId: string,
+  onSelect: (id: string) => void,
+  onOpenPhoto: (id: string) => void
+) {
+  layer.clearLayers();
+  items.forEach((place) => {
+    const safeName = escapeHtml(place.name);
+    const safePhoto = escapeHtml(place.photo);
+    const activeClass = place.id === activeId ? "is-active" : "";
+
+    const icon = L.divIcon({
+      className: "photo-map-pin-wrapper",
+      iconSize: [52, 52],
+      iconAnchor: [26, 26],
+      html: `<div class="photo-map-pin ${activeClass}"><img src="${safePhoto}" alt="${safeName}" /></div>`,
+    });
+
+    const marker = L.marker([place.lat, place.lng], {
+      icon,
+      title: place.name,
+      alt: `Xem ảnh tại ${place.name}`,
+    });
+    marker.on("add", () => {
+      marker
+        .getElement()
+        ?.setAttribute("aria-label", `Xem ảnh tại ${place.name}`);
+    });
+    marker.on("click", () => {
+      onSelect(place.id);
+      onOpenPhoto(place.id);
+      map.flyTo([place.lat, place.lng], 15, { duration: 0.4 });
+    });
+    marker.addTo(layer);
+  });
+}
+
 export function VisitedPlacesMap({
   places,
   selectedPlaceId,
@@ -36,11 +77,15 @@ export function VisitedPlacesMap({
   const markersLayerRef = useRef<import("leaflet").LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectPlace);
   const onOpenPhotoRef = useRef(onOpenPhoto);
+  const initialPlacesRef = useRef(places);
+  const initialSelectedRef = useRef(selectedPlaceId);
 
   useEffect(() => {
     onSelectRef.current = onSelectPlace;
     onOpenPhotoRef.current = onOpenPhoto;
-  }, [onSelectPlace, onOpenPhoto]);
+    initialPlacesRef.current = places;
+    initialSelectedRef.current = selectedPlaceId;
+  }, [onOpenPhoto, onSelectPlace, places, selectedPlaceId]);
 
   useEffect(() => {
     let active = true;
@@ -50,7 +95,8 @@ export function VisitedPlacesMap({
     import("leaflet").then((L) => {
       if (!active || !containerRef.current || mapRef.current) return;
 
-      const first = places[0];
+      const initPlaces = initialPlacesRef.current;
+      const first = initPlaces[0];
       const map = L.map(containerRef.current, {
         center: first ? [first.lat, first.lng] : [21.036, 105.842],
         zoom: 13,
@@ -58,15 +104,9 @@ export function VisitedPlacesMap({
         attributionControl: false,
       });
 
-      L.control.attribution({ prefix: false }).addTo(map);
-
-      L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 19,
-        }
-      ).addTo(map);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+      }).addTo(map);
 
       L.control.zoom({ position: "bottomright" }).addTo(map);
 
@@ -74,7 +114,15 @@ export function VisitedPlacesMap({
       mapRef.current = map;
       markersLayerRef.current = layer;
 
-      renderMarkers(L, map, layer, places, selectedPlaceId);
+      renderMarkers(
+        L,
+        map,
+        layer,
+        initPlaces,
+        initialSelectedRef.current,
+        (id) => onSelectRef.current(id),
+        (id) => onOpenPhotoRef.current(id)
+      );
       requestAnimationFrame(() => map.invalidateSize());
     });
 
@@ -86,7 +134,6 @@ export function VisitedPlacesMap({
         markersLayerRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -96,7 +143,15 @@ export function VisitedPlacesMap({
 
     import("leaflet").then((L) => {
       if (!mapRef.current || !markersLayerRef.current) return;
-      renderMarkers(L, map, layer, places, selectedPlaceId);
+      renderMarkers(
+        L,
+        map,
+        layer,
+        places,
+        selectedPlaceId,
+        (id) => onSelectRef.current(id),
+        (id) => onOpenPhotoRef.current(id)
+      );
       const selected = places.find((p) => p.id === selectedPlaceId);
       if (selected) {
         map.flyTo([selected.lat, selected.lng], 14, { duration: 0.45 });
@@ -104,50 +159,11 @@ export function VisitedPlacesMap({
     });
   }, [places, selectedPlaceId]);
 
-  function renderMarkers(
-    L: typeof import("leaflet"),
-    map: import("leaflet").Map,
-    layer: import("leaflet").LayerGroup,
-    items: readonly MapVisitedPlace[],
-    activeId: string
-  ) {
-    layer.clearLayers();
-    items.forEach((place) => {
-      const safeName = escapeHtml(place.name);
-      const safePhoto = escapeHtml(place.photo);
-      const activeClass = place.id === activeId ? "is-active" : "";
-
-      const icon = L.divIcon({
-        className: "photo-map-pin-wrapper",
-        iconSize: [52, 52],
-        iconAnchor: [26, 26],
-        html: `<div class="photo-map-pin ${activeClass}"><img src="${safePhoto}" alt="${safeName}" /></div>`,
-      });
-
-      const marker = L.marker([place.lat, place.lng], {
-        icon,
-        title: place.name,
-        alt: `Xem ảnh tại ${place.name}`,
-      });
-      marker.on("add", () => {
-        marker
-          .getElement()
-          ?.setAttribute("aria-label", `Xem ảnh tại ${place.name}`);
-      });
-      marker.on("click", () => {
-        onSelectRef.current(place.id);
-        onOpenPhotoRef.current(place.id);
-        map.flyTo([place.lat, place.lng], 15, { duration: 0.4 });
-      });
-      marker.addTo(layer);
-    });
-  }
-
   return (
     <div
       ref={containerRef}
       aria-label="Bản đồ ghim ảnh các địa điểm đã đi"
-      className="h-[290px] w-full overflow-hidden rounded-[24px] border border-paper-border bg-paper-soft"
+      className="h-[340px] w-full overflow-hidden rounded-[24px] bg-surface-subtle shadow-[0_12px_32px_rgba(17,24,39,0.08)]"
     />
   );
 }

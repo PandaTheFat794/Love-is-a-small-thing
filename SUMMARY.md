@@ -1,29 +1,20 @@
-# SUMMARY.md — Love is a small thing
+# SUMMARY.md — Love is a small thing (v2 Clean Rebuild)
 
 ## Mục tiêu
-Sản phẩm thương mại đầu tay **Love is a small thing** — Mobile-first Web App / PWA cho cặp đôi ghi nhớ và nâng niu những điều nhỏ bé về nhau. Miễn phí toàn bộ ở v1 để ổn định và kéo người dùng, kiến trúc sẵn sàng mở gói Pro theo cặp đôi ở v2.
+Xây dựng lại toàn diện **Love is a small thing (v2)** — ứng dụng web responsive cho cặp đôi (mobile 1 tay `390x844` + desktop rail 2 cột `1280x800`) trên Next.js 15, Firebase Auth và Cloud Firestore, vá lỗi phân quyền 2 máy thật, cô lập Xem thử khỏi Cloud và áp dụng thế giới thị giác **Gốm Men Ngọc & Ấn Đỏ**.
 
 ## Trạng thái hiện tại
-- **Pha**: Hoàn tất **v1.0.0** (Slice 0–6, Bento Blush v2, tab **Nhật ký**, **Quản lý chi tiêu** `/expenses`, đồng bộ Cloud Firestore cho Nền/Tâm trạng/Chuỗi giữ lửa/Ghi âm/Chi tiêu, dọn file cũ và đơn giản hóa ngôn ngữ cho người dùng). Đã merge `develop -> main`, gắn tag `v1.0.0` và đẩy lên GitHub.
-- **Kiểm chứng mới nhất (`measured`, 2026-12-05)**:
-  - `npm run typecheck`: PASS (`tsc --noEmit`)
-  - `npm run lint`: PASS (`eslint .`)
-  - `npm test`: PASS (`10` test files, `38` tests)
-  - `npm run build`: PASS (`15/15` routes, `Compiled successfully in 3.3s`, First Load JS shared `103 kB`)
-  - `npm run test:e2e`: PASS (`2 passed (18.1s)` trên `mobile-chrome` `390×844` ở bản build production)
-- **Trở ngại / Lưu ý**: Cần dán `firestore.rules` (đã thêm rule cho `daily_moods` & `expenses`) lên Firebase Console → Rules → Publish trước khi public, và cấu hình biến môi trường khi deploy Vercel.
+- **Nhánh làm việc:** `feat/v2-clean-rebuild` (tách từ `main` `v1.0.1`; chưa commit/push, chờ duyệt **Gate 3**).
+- **Pha hiện tại:** Hoàn tất **Tasks 0–7** và kiểm chứng 4 tầng (`npm test` 16/67 PASS, `typecheck` PASS, `lint` 0 lỗi, `build` 15/15 routes PASS, Playwright dual-viewport 6/6 PASS, Visual + Goldfish Review 0 P0 / 0 P1).
 
-## Kiến trúc chốt cho v1
-- **Stack**: Next.js 15 (App Router, TS, Tailwind v4, PWA) + **Firebase (Auth Google/Email, Cloud Firestore + Security Rules)** + Upstash Redis Rate Limit + Open-Meteo + Leaflet.
-- **Thẩm mỹ & Ngôn ngữ**: Tiếng Việt thuần tự nhiên không thuật ngữ kỹ thuật (`src/messages/vi.json`); *Bento Blush & Berry Rose* (`Be Vietnam Pro` + `Bricolage Grotesque`, nền pastel **Hồng phấn `rosewater`**, 4 chủ đề tình yêu, tùy chỉnh nền đồng bộ 2 máy).
-- **Trụ cột v1**: (1) Sổ tay về nhau 2 lớp + ảnh đại diện + Ghi chú bí mật, (2) Kỷ niệm 4 chế độ (`Lướt ảnh`, `Nhật ký`, `Thư viện`, `Bản đồ`) + chụp ảnh trực tiếp, (3) Không gian `/` (Hero pastel, Nhớ bạn, Tâm trạng hôm nay, **Chuỗi giữ lửa**, tóm tắt **Chi tiêu tháng này**), `/chat` (chấm online, ghi âm, xem trước gọi thoại/video), `/dates` (Boarding-Pass Ticket, thời tiết, lưu lịch), và `/expenses` (Quỹ chung & chia 50/50).
-- **Ghép đôi & An toàn**: Dùng ngay 1 người + mời link/mã 6 ký tự (`joinFirebaseCoupleWithMerge` gộp cả `daily_moods` & `expenses`); hủy ghép đôi 7 ngày → archive 30 ngày + tải bản sao lưu; khóa PIN 4 số PBKDF2-SHA256; CSP + rate-limit API.
-- **v1.2+**: Nhắc viết kỷ niệm nhẹ nhàng, gói Pro theo cặp đôi.
+## Kiến trúc & Kết quả chính v2
+- **Visual World (`DESIGN.md`):** **Gốm Men Ngọc & Ấn Đỏ** (`celadon` mặc định, `oatmilk`, `indigo`, `midnight` dark WCAG AA), font `Be Vietnam Pro` + `Literata` + `JetBrains Mono`, Desktop `248px` rail + 2 cột, trục đối xứng `Bạn | Người ấy`.
+- **7 module lõi + bảo mật:** Dọn sạch `@supabase/*`, `supabase/`, `call-overlay.tsx`, `*-preview.tsx` cũ; thêm đa ảnh 1–4 tấm (`<= 720 KB`), truy vấn 2 nhánh tránh `PERMISSION_DENIED`, merge `solo -> active` 2 pha idempotent, khóa `archived`/`unpairEffectiveAtMs`, PBKDF2 PIN 5 lần khóa 30s, CSP mở `apis.google.com`.
 
-## Số liệu
-- Build First Load JS: shared `103 kB`, routes `103–331 kB` (`measured`, 2026-12-05).
-- Kích thước ảnh WebP/JPEG sau nén client mục tiêu: ~200–350 KB/ảnh (`<= 260 KB` giới hạn Zod Firestore).
+## Bước kế tiếp (Gate 3)
+1. Người dùng xem kết quả kiểm chứng và duyệt commit trên nhánh `feat/v2-clean-rebuild` (lưu ý không stage ảnh tạm `.impeccable/review/*.png`).
+2. Quyết định có merge `feat/v2-clean-rebuild` vào `main` / gắn tag `v2.0.0` và xử lý nâng cấp `npm audit` hay không.
 
 ## Con trỏ tài liệu
-- Đặc tả & DB schema: `SPEC.md` | Migration SQL: `supabase/migrations/202612020001_initial_schema.sql`
-- Lộ trình: `TODO.md` | Đã hoàn thành: `DONE.md` | Bước kế tiếp: `IN-PROGRESS.md`
+- Sản phẩm: `PRODUCT.md` | Đặc tả: `SPEC.md` | Giao diện: `DESIGN.md` | ADR: `docs/adr/README.md`
+- Kế hoạch: `TODO.md` | Trạng thái: `IN-PROGRESS.md` | Đã xong: `DONE.md`

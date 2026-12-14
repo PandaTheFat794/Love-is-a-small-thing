@@ -24,6 +24,7 @@ describe("Slice 3: Memories visibility, reactions, & schema validation", () => {
       title: "Hoàng hôn",
       content: "Ven hồ",
       location: "Hồ Tây",
+      images: ["/images/demo/hero-sunset.jpg"],
       image: "/images/demo/hero-sunset.jpg",
       isPrivate: false,
       reactionsByUser: { "user-a": "❤️", "user-b": "❤️" },
@@ -39,6 +40,7 @@ describe("Slice 3: Memories visibility, reactions, & schema validation", () => {
       title: "Suy nghĩ riêng",
       content: "Chỉ mình A đọc",
       location: "Nhà",
+      images: ["/images/demo/rainy-evening.jpg"],
       image: "/images/demo/rainy-evening.jpg",
       isPrivate: true,
       reactionsByUser: {},
@@ -68,7 +70,7 @@ describe("Slice 3: Memories visibility, reactions, & schema validation", () => {
         title: "Cà phê sáng",
         content: "Quán quen",
         location: "Hà Nội",
-        image: "/images/demo/coffee-date.jpg",
+        images: ["/images/demo/coffee-date.jpg"],
         isPrivate: false,
       }).success
     ).toBe(true);
@@ -78,7 +80,7 @@ describe("Slice 3: Memories visibility, reactions, & schema validation", () => {
         title: "Ảnh quá nặng",
         content: "",
         location: "",
-        image: "x".repeat(260_005),
+        images: ["x".repeat(220_005)],
         isPrivate: false,
       }).success
     ).toBe(false);

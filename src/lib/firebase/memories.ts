@@ -9,127 +9,76 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
 } from "firebase/firestore";
-import { z } from "zod";
+import {
+  MAX_IMAGE_DATA_URL_LEN,
+  MAX_MEMORY_IMAGES,
+  MAX_MEMORY_TOTAL_IMAGES_LEN,
+  VISITED_PLACE_CATEGORIES,
+  aggregateReactions,
+  canInteractWithMemory,
+  filterVisibleMemories,
+  memoryInputSchema,
+  normalizeMemoryImages,
+  visitedPlaceInputSchema,
+  type FirestoreMemory,
+  type FirestoreVisitedPlace,
+  type MemoryCommentItem,
+  type MemoryInput,
+  type VisitedPlaceCategory,
+  type VisitedPlaceInput,
+} from "@/lib/domain/memories";
 import { getFirebaseDb } from "@/lib/firebase/client";
 
-export const VISITED_PLACE_CATEGORIES = ["food", "cafe", "outing"] as const;
-export type VisitedPlaceCategory = (typeof VISITED_PLACE_CATEGORIES)[number];
-
-export interface MemoryCommentItem {
-  id: string;
-  authorId: string;
-  author: string;
-  text: string;
-  createdAtMs: number;
-}
-
-export interface FirestoreMemory {
-  id: string;
-  authorId: string;
-  authorName: string;
-  authorAvatar: string;
-  date: string;
-  title: string;
-  content: string;
-  location: string;
-  image: string;
-  isPrivate: boolean;
-  reactionsByUser: Record<string, string>;
-  comments: MemoryCommentItem[];
-  createdAtMs: number;
-}
-
-export interface MemoryInput {
-  title: string;
-  content: string;
-  location: string;
-  image: string;
-  isPrivate: boolean;
-}
-
-export interface FirestoreVisitedPlace {
-  id: string;
-  createdBy: string;
-  name: string;
-  category: VisitedPlaceCategory;
-  address: string;
-  lat: number;
-  lng: number;
-  photo: string;
-  visitedDate: string;
-  rating: number;
-  note: string;
-  mapsQuery: string;
-  createdAtMs: number;
-}
-
-export interface VisitedPlaceInput {
-  name: string;
-  category: VisitedPlaceCategory;
-  address: string;
-  lat: number;
-  lng: number;
-  photo: string;
-  rating: number;
-  note: string;
-  mapsQuery: string;
-}
-
-export const memoryInputSchema = z.object({
-  title: z.string().trim().min(1, "Vui lòng nhập tiêu đề kỷ niệm.").max(120),
-  content: z.string().trim().max(1000),
-  location: z.string().trim().max(120),
-  image: z
-    .string()
-    .trim()
-    .min(1, "Vui lòng chọn ảnh kỷ niệm.")
-    .max(260_000, "Ảnh quá lớn, vui lòng chọn ảnh nhỏ hơn."),
-  isPrivate: z.boolean(),
-});
-
-export const visitedPlaceInputSchema = z.object({
-  name: z.string().trim().min(1, "Vui lòng nhập tên địa điểm.").max(120),
-  category: z.enum(VISITED_PLACE_CATEGORIES),
-  address: z.string().trim().max(240),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
-  photo: z
-    .string()
-    .trim()
-    .min(1)
-    .max(260_000, "Ảnh địa điểm quá lớn, vui lòng chọn ảnh nhỏ hơn."),
-  rating: z.number().int().min(1).max(5),
-  note: z.string().trim().max(400),
-  mapsQuery: z.string().trim().max(260),
-});
-
-export function filterVisibleMemories(
-  memories: FirestoreMemory[],
-  viewerUid: string
-): FirestoreMemory[] {
-  return memories.filter((m) => !m.isPrivate || m.authorId === viewerUid);
-}
-
-export function canInteractWithMemory(memory: Pick<FirestoreMemory, "isPrivate">): boolean {
-  return !memory.isPrivate;
-}
-
-export function aggregateReactions(
-  reactionsByUser: Record<string, string>
-): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const emoji of Object.values(reactionsByUser)) {
-    if (!emoji) continue;
-    counts[emoji] = (counts[emoji] ?? 0) + 1;
-  }
-  return counts;
-}
+export {
+  MAX_IMAGE_DATA_URL_LEN,
+  MAX_MEMORY_IMAGES,
+  MAX_MEMORY_TOTAL_IMAGES_LEN,
+  VISITED_PLACE_CATEGORIES,
+  aggregateReactions,
+  canInteractWithMemory,
+  filterVisibleMemories,
+  memoryInputSchema,
+  normalizeMemoryImages,
+  visitedPlaceInputSchema,
+};
+export type {
+  FirestoreMemory,
+  FirestoreVisitedPlace,
+  MemoryCommentItem,
+  MemoryInput,
+  VisitedPlaceCategory,
+  VisitedPlaceInput,
+};
 
 function formatShortDate(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   return `${day}/${month}`;
+}
+
+function mapDocToMemory(id: string, raw: Record<string, unknown>): FirestoreMemory {
+  const images = normalizeMemoryImages(raw);
+  return {
+    id,
+    authorId: typeof raw.authorId === "string" ? raw.authorId : "",
+    authorName: typeof raw.authorName === "string" ? raw.authorName : "Bạn",
+    authorAvatar: typeof raw.authorAvatar === "string" ? raw.authorAvatar : "",
+    date: typeof raw.date === "string" ? raw.date : formatShortDate(new Date()),
+    title: typeof raw.title === "string" ? raw.title : "",
+    content: typeof raw.content === "string" ? raw.content : "",
+    location: typeof raw.location === "string" ? raw.location : "",
+    images,
+    image: images[0] ?? "",
+    isPrivate: Boolean(raw.isPrivate),
+    reactionsByUser:
+      (raw.reactionsByUser as Record<string, string> | undefined) ?? {},
+    comments: Array.isArray(raw.comments)
+      ? (raw.comments as MemoryCommentItem[])
+      : [],
+    createdAtMs: typeof raw.createdAtMs === "number" ? raw.createdAtMs : 0,
+  };
 }
 
 export async function loadVisibleMemories(
@@ -138,36 +87,25 @@ export async function loadVisibleMemories(
 ): Promise<FirestoreMemory[]> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
-  const snap = await getDocs(
-    query(
-      collection(db, "couples", coupleId, "memories"),
-      orderBy("createdAtMs", "desc")
-    )
+  const colRef = collection(db, "couples", coupleId, "memories");
+  const [sharedSnap, mineSnap] = await Promise.all([
+    getDocs(query(colRef, where("isPrivate", "==", false))),
+    getDocs(query(colRef, where("authorId", "==", viewerUid))),
+  ]);
+
+  const byId = new Map<string, FirestoreMemory>();
+  for (const snap of [sharedSnap, mineSnap]) {
+    for (const d of snap.docs) {
+      byId.set(d.id, mapDocToMemory(d.id, d.data() as Record<string, unknown>));
+    }
+  }
+
+  return (filterVisibleMemories(Array.from(byId.values()), viewerUid) as FirestoreMemory[]).sort(
+    (a, b) => b.createdAtMs - a.createdAtMs
   );
-
-  const items: FirestoreMemory[] = snap.docs.map((d) => {
-    const data = d.data() as Partial<FirestoreMemory>;
-    return {
-      id: d.id,
-      authorId: data.authorId ?? "",
-      authorName: data.authorName ?? "Bạn",
-      authorAvatar: data.authorAvatar ?? "/images/demo/avatar-mine.jpg",
-      date: data.date ?? formatShortDate(new Date()),
-      title: data.title ?? "",
-      content: data.content ?? "",
-      location: data.location ?? "",
-      image: data.image ?? "/images/demo/hero-sunset.jpg",
-      isPrivate: Boolean(data.isPrivate),
-      reactionsByUser: data.reactionsByUser ?? {},
-      comments: Array.isArray(data.comments) ? data.comments : [],
-      createdAtMs: data.createdAtMs ?? 0,
-    };
-  });
-
-  return filterVisibleMemories(items, viewerUid);
 }
 
 export async function createMemory(
@@ -175,14 +113,22 @@ export async function createMemory(
   authorUid: string,
   authorName: string,
   authorAvatar: string,
-  input: MemoryInput
+  input: MemoryInput | (Omit<MemoryInput, "images"> & { image: string; images?: string[] })
 ): Promise<FirestoreMemory> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
-  const validated = memoryInputSchema.parse(input);
+  const images = normalizeMemoryImages(input);
+  const validated = memoryInputSchema.parse({
+    title: input.title,
+    content: input.content,
+    location: input.location,
+    images,
+    isPrivate: input.isPrivate,
+  });
+
   const now = new Date();
   const dateLabel = formatShortDate(now);
   const createdAtMs = now.getTime();
@@ -190,12 +136,13 @@ export async function createMemory(
   const payload = {
     authorId: authorUid,
     authorName: authorName.trim() || "Bạn",
-    authorAvatar: authorAvatar || "/images/demo/avatar-mine.jpg",
+    authorAvatar: authorAvatar || "",
     date: dateLabel,
     title: validated.title,
     content: validated.content,
-    location: validated.location || "Hà Nội",
-    image: validated.image,
+    location: validated.location || "",
+    images: validated.images,
+    image: validated.images[0] ?? "",
     isPrivate: validated.isPrivate,
     reactionsByUser: {} as Record<string, string>,
     comments: [] as MemoryCommentItem[],
@@ -222,7 +169,7 @@ export async function toggleMemoryReaction(
 ): Promise<void> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   await updateDoc(doc(db, "couples", coupleId, "memories", memoryId), {
@@ -239,7 +186,7 @@ export async function addMemoryComment(
 ): Promise<MemoryCommentItem> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const trimmed = text.trim();
@@ -267,7 +214,7 @@ export async function loadVisitedPlaces(
 ): Promise<FirestoreVisitedPlace[]> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const snap = await getDocs(
@@ -291,7 +238,7 @@ export async function loadVisitedPlaces(
       address: data.address ?? "",
       lat: typeof data.lat === "number" ? data.lat : 21.035,
       lng: typeof data.lng === "number" ? data.lng : 105.845,
-      photo: data.photo ?? "/images/demo/coffee-date.jpg",
+      photo: data.photo ?? "",
       visitedDate: data.visitedDate ?? "Hôm nay",
       rating: typeof data.rating === "number" ? data.rating : 5,
       note: data.note ?? "",
@@ -308,7 +255,7 @@ export async function createVisitedPlace(
 ): Promise<FirestoreVisitedPlace> {
   const db = getFirebaseDb();
   if (!db) {
-    throw new Error("Firebase chưa được cấu hình.");
+    throw new Error("Kết nối lưu trữ trực tuyến chưa sẵn sàng.");
   }
 
   const validated = visitedPlaceInputSchema.parse(input);
@@ -320,7 +267,7 @@ export async function createVisitedPlace(
     createdBy: creatorUid,
     name: validated.name,
     category: validated.category,
-    address: validated.address || `${validated.name}, Hà Nội`,
+    address: validated.address || validated.name,
     lat: validated.lat,
     lng: validated.lng,
     photo: validated.photo,

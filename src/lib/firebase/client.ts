@@ -1,6 +1,14 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from "firebase/firestore";
+
+let cachedDb: Firestore | null = null;
 
 function getFirebaseConfig() {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -42,9 +50,25 @@ export function getFirebaseAuth(): Auth | null {
 }
 
 export function getFirebaseDb(): Firestore | null {
+  if (cachedDb) return cachedDb;
   const app = getFirebaseApp();
   if (!app) return null;
-  return getFirestore(app);
+
+  if (typeof window === "undefined") {
+    cachedDb = getFirestore(app);
+    return cachedDb;
+  }
+
+  try {
+    cachedDb = initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    cachedDb = getFirestore(app);
+  }
+  return cachedDb;
 }
 
 export const googleProvider = new GoogleAuthProvider();
